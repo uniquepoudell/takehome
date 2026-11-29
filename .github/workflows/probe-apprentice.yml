@@ -1,0 +1,18 @@
+name: Probe apprentice tables (dev helper)
+on:
+  push:
+    branches: [claude/project-thread-bdwh3k]
+    paths: [scripts/probe_apprentice.py, .github/workflows/probe-apprentice.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-python@v6
+        with: {python-version: "3.12"}
+      - run: |
+          python scripts/fetch_awards.py raw $(python -c "import awards; print(' '.join(awards.AWARDS))") > /dev/null
+          python awards.py parse raw
+          python scripts/probe_apprentice.py raw
