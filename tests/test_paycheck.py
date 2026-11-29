@@ -156,6 +156,46 @@ def test_junior_pages():
         assert "pay-rates/junior.html" in (base / "index.html").read_text()
 
 
+def _tbl(cap, rows):
+    return f"<p>{cap}</p><table>" + "".join("<tr>" + "".join(f"<td>{c}</td>" for c in r) + "</tr>" for r in rows) + "</table>"
+
+
+def test_apprentice_parse():
+    from awardparse import apprentice_tables
+    html = _tbl("Table 6—4 year apprentice minimum rates (pre-January 2014 start)",
+                [["Column 1 Year of apprenticeship", "Column 2 % of the standard weekly rate"], ["1st year", "50%"], ["2nd year", "60%"]])
+    html += _tbl("Table 7—4 year apprentice minimum rates (start January 2014 or later)",
+                 [["Column 1 Year of apprenticeship", "Column 2 % of the standard weekly rate if apprentice has not completed year 12",
+                   "Column 3 % of the standard weekly rate if apprentice has completed year 12"], ["1st year", "50%", "55%"], ["2nd year", "60%", "65%"]])
+    html += _tbl("Table 7—Minimum rates for junior apprentices—other than waiting apprenticeship",
+                 [["Column 1 Year of apprenticeship", "Column 2 % of standard weekly rate", "Column 3 Minimum weekly rate (full-time employee)", "Column 4 Minimum hourly rate"],
+                  ["", "", "$", "$"], ["1st year", "55%", "615.51", "16.20"], ["2nd year", "65%", "727.42", "19.14"]])
+    html += _tbl("An apprentice in the waiting trade will be paid the standard rate , or the rate as otherwise prescribed, as follows:",
+                 [["Stage of apprenticeship", "Rate prescribed"], ["1st 6 months", "70% of the standard rate"], ["2nd 6 months", "85% of the standard rate"]])
+    html += _tbl("B.6.1 Cooking apprentices—ordinary and penalty rates", [["", "Ordinary hours"], ["1st year", "16.20"], ["2nd year", "19.14"]])
+    html += _tbl("An employee apprenticed in the cooking trade will be paid the percentage of Level 4 set out in the following table:",
+                 [["Year of apprenticeship", "% of Level 4 rate"], ["1st year", "55"], ["2nd year", "65"]])
+    t = apprentice_tables(html)
+    assert len(t) == 3, [x["title"] for x in t]  # pre-2014 table, text-only table and pay-guide table skipped
+    assert t[0]["columns"] == ["Not completed Year 12", "Completed Year 12"] and t[0]["rows"][1]["pcts"] == [60, 65]
+    assert t[1]["rows"][0]["hourly"] == 16.20 and t[1]["rows"][0]["weekly"] == 615.51 and t[1]["rows"][0]["pcts"] == [55]
+    assert t[2]["title"] == "Cooking trade apprentices" and t[2]["base"] == "Level 4"
+
+
+def test_apprentice_pages():
+    data = {a["slug"]: a for a in json.loads((HERE / "awards.json").read_text())["awards"]}
+    assert sum(1 for a in data.values() if a.get("apprentices")) >= 8
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        base = Path(d) / "pay" / "pay-rates"
+        hosp = (base / "hospitality.html").read_text()
+        assert 'id="apprentice"' in hosp and "$16.20" in hosp
+        assert 'id="apprentice"' not in (base / "security.html").read_text()
+        hub = (base / "apprentice.html").read_text()
+        assert "hair-beauty.html#apprentice" in hub and "electrical.html#apprentice" in hub
+        assert "pay-rates/apprentice.html" in (base / "index.html").read_text()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
