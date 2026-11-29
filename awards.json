@@ -252,8 +252,100 @@
      ]
     }
    ],
+   "apprentices": [
+    {
+     "title": "4 year apprentice minimum rates (start January 2014 or later)",
+     "base": "standard weekly rate",
+     "columns": [
+      "Not completed Year 12",
+      "Completed Year 12"
+     ],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        50.0,
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        60.0,
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        80.0,
+        80.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "4th year",
+       "pcts": [
+        90.0,
+        90.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "3 year apprentice minimum rates (start January 2014 or later)",
+     "base": "standard weekly rate",
+     "columns": [
+      "Not completed Year 12",
+      "Completed Year 12"
+     ],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        50.0,
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        60.0,
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        80.0,
+        80.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    }
+   ],
    "source": "https://awards.fairwork.gov.au/MA000004.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000009",
@@ -531,8 +623,178 @@
      ]
     }
    ],
+   "apprentices": [
+    {
+     "title": "Minimum rates for junior apprentices—other than waiting apprenticeship",
+     "base": "standard weekly rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        55.0
+       ],
+       "hourly": 16.2,
+       "weekly": 615.51,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        65.0
+       ],
+       "hourly": 19.14,
+       "weekly": 727.42,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        80.0
+       ],
+       "hourly": 23.56,
+       "weekly": 895.28,
+       "detail": ""
+      },
+      {
+       "stage": "4th year",
+       "pcts": [
+        95.0
+       ],
+       "hourly": 27.98,
+       "weekly": 1063.15,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Four year apprenticeship (nominal term)",
+     "base": "standard weekly rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "Stage 1",
+       "pcts": [
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 2",
+       "pcts": [
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 3",
+       "pcts": [
+        80.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 4",
+       "pcts": [
+        95.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Three year apprenticeship (nominal term)",
+     "base": "standard weekly rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "Stage 1",
+       "pcts": [
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 2",
+       "pcts": [
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 3",
+       "pcts": [
+        80.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 4",
+       "pcts": [
+        95.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Minimum rates for junior apprentices—waiting apprenticeship",
+     "base": "standard rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "1st 6 months",
+       "pcts": [
+        70.0
+       ],
+       "hourly": 20.62,
+       "weekly": 783.37,
+       "detail": "70% of the standard weekly rate"
+      },
+      {
+       "stage": "2nd 6 months",
+       "pcts": [
+        85.0
+       ],
+       "hourly": 25.03,
+       "weekly": 951.24,
+       "detail": "85% of the standard weekly rate"
+      },
+      {
+       "stage": "3rd 6 months",
+       "pcts": [],
+       "hourly": 28.27,
+       "weekly": 1074.1,
+       "detail": "Midway between the minimum rate prescribed for Food and beverage attendant grade 2 in Table 3—Minimum rates and the stan"
+      },
+      {
+       "stage": "4th 6 months",
+       "pcts": [],
+       "hourly": 28.86,
+       "weekly": 1096.6,
+       "detail": "Midway between the rate specified for the 3rd 6 months and the standard weekly rate"
+      }
+     ]
+    }
+   ],
    "source": "https://awards.fairwork.gov.au/MA000009.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000003",
@@ -769,8 +1031,9 @@
      ]
     }
    ],
+   "apprentices": [],
    "source": "https://awards.fairwork.gov.au/MA000003.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000119",
@@ -958,8 +1221,96 @@
      ]
     }
    ],
+   "apprentices": [
+    {
+     "title": "Junior apprentice—cooking trade minimum rates",
+     "base": "standard rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        55.0
+       ],
+       "hourly": 16.2,
+       "weekly": 615.51,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        65.0
+       ],
+       "hourly": 19.14,
+       "weekly": 727.42,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        80.0
+       ],
+       "hourly": 23.56,
+       "weekly": 895.28,
+       "detail": ""
+      },
+      {
+       "stage": "4th year",
+       "pcts": [
+        95.0
+       ],
+       "hourly": 27.98,
+       "weekly": 1063.15,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Four year apprenticeship (nominal term)",
+     "base": "standard weekly rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "Stage 1",
+       "pcts": [
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 2",
+       "pcts": [
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 3",
+       "pcts": [
+        80.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 4",
+       "pcts": [
+        95.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    }
+   ],
    "source": "https://awards.fairwork.gov.au/MA000119.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000002",
@@ -1173,8 +1524,9 @@
      ]
     }
    ],
+   "apprentices": [],
    "source": "https://awards.fairwork.gov.au/MA000002.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000022",
@@ -1336,8 +1688,9 @@
      ]
     }
    ],
+   "apprentices": [],
    "source": "https://awards.fairwork.gov.au/MA000022.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000018",
@@ -1484,8 +1837,160 @@
    ],
    "penalties": [],
    "juniors": [],
+   "apprentices": [
+    {
+     "title": "Cooking trade apprentices",
+     "base": "minimum wage for an aged care employee—general—level 4",
+     "columns": [
+      "Not completed Year 12",
+      "Completed Year 12"
+     ],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        55.0,
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        65.0,
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        80.0,
+        80.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "4th year",
+       "pcts": [
+        95.0,
+        95.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Gardening and landscaping trade apprentices",
+     "base": "minimum wage for an aged care employee—general—level 4",
+     "columns": [
+      "Not completed Year 12",
+      "Completed Year 12"
+     ],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        50.0,
+        52.5
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        60.0,
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        75.0,
+        75.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "4th year",
+       "pcts": [
+        95.0,
+        95.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Gardening and landscaping trade apprentices (started on or after 1 January 2015)",
+     "base": "minimum wage for an aged care employee—general—level 4",
+     "columns": [
+      "Not completed Year 12",
+      "Completed Year 12"
+     ],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        50.0,
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        60.0,
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        75.0,
+        75.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "4th year",
+       "pcts": [
+        95.0,
+        95.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    }
+   ],
    "source": "https://awards.fairwork.gov.au/MA000018.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000100",
@@ -2015,8 +2520,9 @@
    ],
    "penalties": [],
    "juniors": [],
+   "apprentices": [],
    "source": "https://awards.fairwork.gov.au/MA000100.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000120",
@@ -2151,8 +2657,40 @@
      ]
     }
    ],
+   "apprentices": [
+    {
+     "title": "Apprentice rates (started on or after 1 January 2014)",
+     "base": "minimum rate for Children’s Services Employee Level 3—Qualified Educator",
+     "columns": [
+      "Not completed Year 12",
+      "Completed Year 12"
+     ],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        50.0,
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "2nd and subsequent years",
+       "pcts": [
+        60.0,
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    }
+   ],
    "source": "https://awards.fairwork.gov.au/MA000120.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000034",
@@ -2677,8 +3215,9 @@
    ],
    "penalties": [],
    "juniors": [],
+   "apprentices": [],
    "source": "https://awards.fairwork.gov.au/MA000034.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000027",
@@ -2893,8 +3432,153 @@
      ]
     }
    ],
+   "apprentices": [
+    {
+     "title": "Cooking trade apprentices",
+     "base": "Level 4",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        80.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "4th year",
+       "pcts": [
+        95.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Dental technician trade apprentices (started on or after 1 January 2015)",
+     "base": "Level 4",
+     "columns": [
+      "Not completed Year 12",
+      "Completed Year 12"
+     ],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        50.0,
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        60.0,
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        67.0,
+        67.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "4th year",
+       "pcts": [
+        80.0,
+        80.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Gardening and landscaping trade apprentices (started on or after 1 January 2015)",
+     "base": "Level 4",
+     "columns": [
+      "Not completed Year 12",
+      "Completed Year 12"
+     ],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        50.0,
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        60.0,
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        75.0,
+        75.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "4th year",
+       "pcts": [
+        95.0,
+        95.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    }
+   ],
    "source": "https://awards.fairwork.gov.au/MA000027.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000016",
@@ -3002,8 +3686,9 @@
     ]
    ],
    "juniors": [],
+   "apprentices": [],
    "source": "https://awards.fairwork.gov.au/MA000016.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000028",
@@ -3102,8 +3787,9 @@
      ]
     }
    ],
+   "apprentices": [],
    "source": "https://awards.fairwork.gov.au/MA000028.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000010",
@@ -3521,8 +4207,9 @@
      ]
     }
    ],
+   "apprentices": [],
    "source": "https://awards.fairwork.gov.au/MA000010.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000020",
@@ -3624,8 +4311,144 @@
    ],
    "penalties": [],
    "juniors": [],
+   "apprentices": [
+    {
+     "title": "Four year apprenticeship (nominal term) (started on or after 1 January 2014)",
+     "base": "standard rate",
+     "columns": [
+      "Not completed Year 12",
+      "Completed Year 12"
+     ],
+     "rows": [
+      {
+       "stage": "Stage 1",
+       "pcts": [
+        50.0,
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 2",
+       "pcts": [
+        60.0,
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 3",
+       "pcts": [
+        75.0,
+        75.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 4",
+       "pcts": [
+        90.0,
+        90.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Three year apprenticeship (nominal term)",
+     "base": "standard rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "Stage 1",
+       "pcts": [
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 2",
+       "pcts": [
+        75.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Stage 3",
+       "pcts": [
+        90.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Electrotechnology apprentices (electrical trades) (started on or after 1 January 2014)",
+     "base": "standard rate",
+     "columns": [
+      "Not completed Year 12",
+      "Completed Year 12"
+     ],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        50.0,
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        60.0,
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        75.0,
+        75.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "4th year",
+       "pcts": [
+        90.0,
+        90.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    }
+   ],
    "source": "https://awards.fairwork.gov.au/MA000020.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000025",
@@ -3713,8 +4536,60 @@
    ],
    "penalties": [],
    "juniors": [],
+   "apprentices": [
+    {
+     "title": "Apprentices (other than adult apprentices) (started on or after 1 January 2014)",
+     "base": "minimum rate for the Electrical worker grade 5",
+     "columns": [
+      "Not completed Year 12",
+      "Completed Year 12"
+     ],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        50.0,
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        60.0,
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        70.0,
+        70.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "4th year",
+       "pcts": [
+        82.0,
+        82.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    }
+   ],
    "source": "https://awards.fairwork.gov.au/MA000025.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000038",
@@ -3965,8 +4840,9 @@
      ]
     }
    ],
+   "apprentices": [],
    "source": "https://awards.fairwork.gov.au/MA000038.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000084",
@@ -4108,8 +4984,9 @@
      ]
     }
    ],
+   "apprentices": [],
    "source": "https://awards.fairwork.gov.au/MA000084.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000005",
@@ -4261,8 +5138,182 @@
      ]
     }
    ],
+   "apprentices": [
+    {
+     "title": "Hairdressing apprentice minimum rates—has not completed Year 12",
+     "base": "standard rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        50.0
+       ],
+       "hourly": 14.73,
+       "weekly": 559.55,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        60.0
+       ],
+       "hourly": 17.67,
+       "weekly": 671.46,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        77.0
+       ],
+       "hourly": 22.68,
+       "weekly": 861.71,
+       "detail": ""
+      },
+      {
+       "stage": "4th year (if applicable)",
+       "pcts": [
+        90.0
+       ],
+       "hourly": 26.51,
+       "weekly": 1007.19,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Hairdressing apprentice minimum rates—has completed Year 12",
+     "base": "standard rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        55.0
+       ],
+       "hourly": 16.2,
+       "weekly": 615.51,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        65.0
+       ],
+       "hourly": 19.14,
+       "weekly": 727.42,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        77.0
+       ],
+       "hourly": 22.68,
+       "weekly": 861.71,
+       "detail": ""
+      },
+      {
+       "stage": "4th year (if applicable)",
+       "pcts": [
+        90.0
+       ],
+       "hourly": 26.51,
+       "weekly": 1007.19,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Beauty therapy apprentice minimum rates—has not completed Year 12",
+     "base": "standard rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        50.0
+       ],
+       "hourly": 14.73,
+       "weekly": 559.55,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        60.0
+       ],
+       "hourly": 17.67,
+       "weekly": 671.46,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        80.0
+       ],
+       "hourly": 23.56,
+       "weekly": 895.28,
+       "detail": ""
+      },
+      {
+       "stage": "4th year (if applicable)",
+       "pcts": [
+        90.0
+       ],
+       "hourly": 26.51,
+       "weekly": 1007.19,
+       "detail": ""
+      }
+     ]
+    },
+    {
+     "title": "Beauty therapy apprentice minimum rates—has completed Year 12",
+     "base": "standard rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "1st year",
+       "pcts": [
+        55.0
+       ],
+       "hourly": 16.2,
+       "weekly": 615.51,
+       "detail": ""
+      },
+      {
+       "stage": "2nd year",
+       "pcts": [
+        65.0
+       ],
+       "hourly": 19.14,
+       "weekly": 727.42,
+       "detail": ""
+      },
+      {
+       "stage": "3rd year",
+       "pcts": [
+        80.0
+       ],
+       "hourly": 23.56,
+       "weekly": 895.28,
+       "detail": ""
+      },
+      {
+       "stage": "4th year (if applicable)",
+       "pcts": [
+        90.0
+       ],
+       "hourly": 26.51,
+       "weekly": 1007.19,
+       "detail": ""
+      }
+     ]
+    }
+   ],
    "source": "https://awards.fairwork.gov.au/MA000005.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   },
   {
    "code": "MA000058",
@@ -4419,8 +5470,53 @@
      ]
     }
    ],
+   "apprentices": [
+    {
+     "title": "Cooking or maintenance and horticulture trade apprentices",
+     "base": "standard rate (Level 4)",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "First",
+       "pcts": [
+        55.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Second",
+       "pcts": [
+        65.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Third",
+       "pcts": [
+        80.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      },
+      {
+       "stage": "Fourth",
+       "pcts": [
+        95.0
+       ],
+       "hourly": null,
+       "weekly": null,
+       "detail": ""
+      }
+     ]
+    }
+   ],
    "source": "https://awards.fairwork.gov.au/MA000058.html",
-   "fetched": "2026-11-28"
+   "fetched": "2026-11-29"
   }
  ]
 }
