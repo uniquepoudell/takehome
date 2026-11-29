@@ -163,25 +163,27 @@ def junior_section(a: dict, row: dict | None, label: str, up: str, level_page: b
 
 
 def apprentice_table_html(t: dict) -> str:
+    """Hourly first (what people look for), then the award's percentages, weekly and any wording."""
     has_h = any(r["hourly"] for r in t["rows"])
     has_w = any(r["weekly"] for r in t["rows"])
     has_d = any(r["detail"] for r in t["rows"])
-    cols = t["columns"] or ([f"% of {t['base']}"] if any(r["pcts"] for r in t["rows"]) and not has_d else [])
-    heads = "<th>Stage</th>" + ("<th>How it is worked out</th>" if has_d else "") + "".join(f"<th>{esc(c)}</th>" for c in cols)
-    heads += ("<th>Hourly</th><th>Casual hourly</th>" if has_h else "") + ("<th>Weekly (38 hrs)</th>" if has_w else "")
+    cols = t["columns"] or (["%"] if any(r["pcts"] for r in t["rows"]) and not has_d else [])
+    heads = "<th>Stage</th>" + ("<th>Hourly</th><th>Casual hourly</th>" if has_h else "")
+    heads += "".join(f"<th>{esc(c)}</th>" for c in cols) + ("<th>Weekly (38 hrs)</th>" if has_w else "")
+    heads += "<th>How it is worked out</th>" if has_d else ""
     trs = []
     for r in t["rows"]:
         cells = f"<td>{esc(r['stage'])}</td>"
-        if has_d:
-            cells += f"<td>{esc(r['detail'])}</td>"
-        if cols:
-            cells += "".join(f"<td>{p:g}%</td>" for p in r["pcts"]) or "<td>—</td>" * len(cols)
         if has_h:
             cells += f"<td>${r['hourly']:.2f}</td><td>${r['hourly'] * 1.25:.2f}</td>" if r["hourly"] else "<td>—</td><td>—</td>"
+        if cols:
+            cells += "".join(f"<td>{p:g}%</td>" for p in r["pcts"]) or "<td>—</td>" * len(cols)
         if has_w:
             cells += f"<td>${r['weekly']:,.2f}</td>" if r["weekly"] else "<td>—</td>"
+        if has_d:
+            cells += f"<td>{esc(r['detail'])}</td>"
         trs.append(f"<tr>{cells}</tr>")
-    base = f' <span class="muted small">(% of the {esc(t["base"])})</span>' if t["columns"] else ""
+    base = f' <span class="muted small">(% of the {esc(t["base"])})</span>' if cols else ""
     return (f'<h3>{esc(t["title"])}{base}</h3><div class="tablewrap"><table class="result award apprentice"><thead><tr>{heads}</tr></thead>'
             f'<tbody>{"".join(trs)}</tbody></table></div>')
 
@@ -406,16 +408,16 @@ def apprentice_hub(awards_: list[dict], page, ad_slot, cross_sell) -> str:
             hourly = f"${r1['hourly']:.2f}" if r1["hourly"] else "—"
             cols = f'<br><small class="muted">{esc(" / ".join(t["columns"]))}</small>' if t["columns"] else ""
             trs.append(f'<tr><td><a href="{up}pay-rates/{a["slug"]}.html#apprentice">{esc(a["short"])}</a><br><small class="muted">{esc(t["title"])}</small></td>'
-                       f'<td>{pct}{cols}</td><td>{esc(last["stage"])}: {pct_last}</td><td>{hourly}</td><td><small>{esc(t["base"])}</small></td></tr>')
+                       f'<td>{hourly}</td><td>{pct}{cols}</td><td>{esc(last["stage"])}: {pct_last}</td><td><small>{esc(t["base"])}</small></td></tr>')
     none_ = ", ".join(f'<a href="{up}pay-rates/{a["slug"]}.html">{esc(a["short"])}</a>' for a in awards_ if not a.get("apprentices"))
     body = f"""<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}pay-rates/index.html">Pay rates</a> › Apprentice rates</p>
 <h1>Apprentice pay rates in Australia 2026-27</h1>
 <p class="lead">Apprentices are paid a percentage of a trade rate that rises each year (or stage) of the apprenticeship. Here are the apprentice rates in each major award, copied from the awards on the Fair Work website.</p>
 {ad_slot()}
 <section><h2>Apprentice rates by award</h2>
-<div class="tablewrap"><table class="result award apprentice-hub"><thead><tr><th>Award and apprenticeship</th><th>First year or stage</th><th>Final year or stage</th><th>First-year hourly (if printed)</th><th>Percentage of</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>
-<p class="small muted">Where there are two percentages, the first is for apprentices who have not completed Year 12 and the second for those who have. The base rate (often called the "standard rate") is defined in each award. Casuals get 25% more. Rates for adult apprentices and for apprentices who started before 2014 or 2015 are different and are not shown.</p></section>
-<section><h2>Awards with no apprentice rate table</h2><p>We found no apprentice rate table in these awards: {none_}. Apprentices in these industries may be covered by a different award, such as the Manufacturing, Electrical or Building awards. Check with the Fair Work Ombudsman.</p></section>
+<div class="tablewrap"><table class="result award apprentice-hub"><thead><tr><th>Award and apprenticeship</th><th>First-year hourly</th><th>First year or stage</th><th>Final year or stage</th><th>Percentage of</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>
+<p class="small muted">First-year hourly is shown where the award prints it. Where there are two percentages, the first is for apprentices who have not completed Year 12 and the second for those who have. The base rate (often called the "standard rate") is defined in each award. Casuals get 25% more. Rates for adult apprentices and for apprentices who started before 2014 or 2015 are different and are not shown.</p></section>
+<section><h2>Awards with no apprentice rate table</h2><p>We found no apprentice rate table in these awards: {none_}. Apprentices in these industries may be covered by a trade award instead. The Manufacturing award sets apprentice rates by stage and by school year completed, which we don't show yet: see the award itself. If unsure, ask the Fair Work Ombudsman.</p></section>
 <section><h2>Check your pay</h2><ul class="list">
 <li>Take-home pay after tax: <a href="{up}index.html">tax calculator</a>. Many first-year apprentices earn under the $18,200 tax-free threshold for part of the year.</li>
 <li>Under 21 and not an apprentice? See <a href="{up}pay-rates/junior.html">junior pay rates</a>.</li>
