@@ -11,12 +11,14 @@ class _Tables(HTMLParser):
         super().__init__(convert_charrefs=True)
         self.tables, self._stack = [], []
         self.captions, self._recent = [], ""
+        self.wide = []
 
     def handle_starttag(self, tag, attrs):
         if tag == "table":
             if not self._stack:
                 ch = getattr(self, "_chunks", [])
                 self._cap = " ".join(ch[-3:])
+                self._wide = " ".join(ch)
             self._stack.append([])
         elif tag == "tr" and self._stack:
             self._stack[-1].append([])
@@ -28,6 +30,7 @@ class _Tables(HTMLParser):
             t = self._stack.pop()
             self.tables.append([[re.sub(r"\s+", " ", c).strip() for c in r] for r in t if r])
             self.captions.append(self._cap if not self._stack else "")
+            self.wide.append(self._wide if not self._stack else "")
             if not self._stack:
                 self._chunks = []
 
@@ -40,9 +43,12 @@ class _Tables(HTMLParser):
             self._stack[-1][-1][-1] += data
 
 
-def tables(html: str, captions: bool = False):
+def tables(html: str, captions: bool = False, wide: bool = False):
+    """Tables as lists of rows. captions=True pairs each with the last bits of text before it (wide: up to 6 bits)."""
     p = _Tables()
     p.feed(html)
+    if wide:
+        return list(zip(p.tables, p.wide))
     return list(zip(p.tables, p.captions)) if captions else p.tables
 
 
@@ -275,7 +281,7 @@ def _apprentice_base(cap: str, heads: list[str]) -> str:
     for h in heads:
         m = re.search(r"% of (?:the )?(.+?)(?: if app.*| for apprentices.*)?$", h, re.I)
         if m:
-            return m.group(1).strip(" ,.")
+            return re.sub(r"\s*%$", "", m.group(1)).strip(" ,.")
     return from_cap or "standard rate"
 
 
@@ -289,8 +295,12 @@ def _apprentice_title(cap: str) -> str:
     m = re.search(r"((?:four|three|two)[- ]year apprenticeship[^:.;]*)", cap, re.I)
     if m:
         return m.group(1).strip()[0].upper() + m.group(1).strip()[1:110]
-    m = re.search(r"(junior apprentices?[^:.;]*|adult apprentices?[^:.;]*|[a-z ]+ apprentices?)", cap, re.I)
-    if m:
+    if re.search(r"other than adult apprentices", cap, re.I):
+        return "Apprentices (other than adult apprentices)"
+    if re.search(r"covered by the Electrotechnology", cap) and not re.search(r"excluding apprentices covered", cap):
+        return "Electrotechnology apprentices (electrical trades)"
+    m = re.search(r"(junior apprentices?[^:.;]*|adult apprentices?[^:.;]*|[a-z]+ apprentices)", cap, re.I)
+    if m and not re.match(r"(for|all|the|an?|other) apprentices", m.group(1), re.I):
         return m.group(1).strip()[0].upper() + m.group(1).strip()[1:110]
     return "Apprentice rates"
 
@@ -304,7 +314,7 @@ def apprentice_tables(html: str, limit: int = 4):
     printed in the award, when it prints them.
     """
     out, seen = [], set()
-    for t, cap in tables(html, captions=True):
+    for t, cap in tables(html, wide=True):
         if len(t) < 3:
             continue
         head_txt = " ".join(t[0]).lower()
