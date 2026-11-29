@@ -236,3 +236,147 @@ def junior_pct(table: dict, row: dict, today: str) -> dict:
     i = max([k for k, s in enumerate(starts) if s <= today] or [0])
     nxt = next(((starts[k], pcts[k]) for k in range(i + 1, len(starts)) if pcts[k] != pcts[i]), (None, None))
     return {"pct": pcts[i], "starts": starts[0] if future else None, "next": nxt[0], "next_pct": nxt[1]}
+
+
+STAGE = re.compile(r"^(?:(?:\d+(?:st|nd|rd|th)|first|second|third|fourth)\b(?:\s+(?:year|6 months|and subsequent years?))?|stage \d+)", re.I)
+_OLD_START = re.compile(r"(pre-January 201\d|before 1 January 20\d\d|commenced[^.]{0,80}before)", re.I)
+_DETAIL_HEAD = ("requirement", "how minimum", "calculated", "prescribed")
+
+
+def _money(cell: str):
+    c = cell.replace("$", "").replace(",", "").strip()
+    return float(c) if re.match(r"^\d+\.\d{2}$", c) else None
+
+
+def _apprentice_pct(cell: str):
+    c = cell.strip()
+    m = re.match(r"^(\d{1,3}(?:\.\d+)?)\s*%?(?:\s+of the\b.*)?$", c, re.I)
+    if not m:
+        return None
+    v = float(m.group(1))
+    return v if 20 <= v <= 100 else None
+
+
+def _year12_label(head: str) -> str:
+    h = head.lower()
+    if re.search(r"not completed\s*year 12|have no", h):
+        return "Not completed Year 12"
+    if re.search(r"completed\s*year 12|have co", h):
+        return "Completed Year 12"
+    t = re.sub(r"column \d+\s*", "", head, flags=re.I).strip()
+    return t[:80]
+
+
+def _apprentice_base(cap: str, heads: list[str]) -> str:
+    m = re.search(r"(?:percentages?|%) of (?:the )?(.+?)(?: classification)?(?: in clause [\d.]+| set out| as follows|\s*:|$)", cap, re.I)
+    from_cap = m.group(1).strip(" ,.") if m and len(m.group(1)) < 90 and "following" not in m.group(1) else ""
+    if from_cap and from_cap.lower() != "standard rate":
+        return from_cap
+    for h in heads:
+        m = re.search(r"% of (?:the )?(.+?)(?: if app.*| for apprentices.*)?$", h, re.I)
+        if m:
+            return m.group(1).strip(" ,.")
+    return from_cap or "standard rate"
+
+
+def _apprentice_title(cap: str) -> str:
+    m = re.search(r"apprentic\w*\s+in the ([a-z ,]+?) trades?", cap, re.I)
+    if m:
+        return f"{m.group(1).strip().capitalize()} trade apprentices"
+    m = list(re.finditer(r"Table \d+\s*—\s*", cap))
+    if m:
+        return cap[m[-1].end():].strip(" :.")[:110]
+    m = re.search(r"((?:four|three|two)[- ]year apprenticeship[^:.;]*)", cap, re.I)
+    if m:
+        return m.group(1).strip()[0].upper() + m.group(1).strip()[1:110]
+    m = re.search(r"(junior apprentices?[^:.;]*|adult apprentices?[^:.;]*|[a-z ]+ apprentices?)", cap, re.I)
+    if m:
+        return m.group(1).strip()[0].upper() + m.group(1).strip()[1:110]
+    return "Apprentice rates"
+
+
+def apprentice_tables(html: str, limit: int = 4):
+    """Apprentice rate tables: [{title, base, columns, rows: [{stage, pcts, hourly, weekly, detail}]}].
+
+    Only tables in the body of the award (not the schedule B pay guides, which repeat penalty rates), and only for
+    apprentices who can still be in training (tables for those who started before 2014/2015 are skipped).
+    `pcts` line up with `columns` (e.g. not completed / completed Year 12); hourly/weekly are the dollar amounts
+    printed in the award, when it prints them.
+    """
+    out, seen = [], set()
+    for t, cap in tables(html, captions=True):
+        if len(t) < 3:
+            continue
+        head_txt = " ".join(t[0]).lower()
+        if "apprentic" not in cap.lower() and "apprentic" not in head_txt:
+            continue
+        if re.search(r"\bB\.\d", cap) or re.search(r"penalty|overtime|allowance|other than an apprentice", cap, re.I) or _OLD_START.search(cap):
+            continue
+        head_rows, body = [], []
+        for r in t:
+            if r and STAGE.match(r[0].strip()):
+                body.append(r)
+            elif body:
+                break
+            else:
+                head_rows.append(r)
+        if len(body) < 2:
+            continue
+        width = max(len(r) for r in body)
+        heads = [" ".join(r[i] for r in head_rows if i < len(r) and r[i]).strip() for i in range(width)]
+        kinds = []
+        for i, h in enumerate(heads):
+            hl = h.lower()
+            if i == 0:
+                kinds.append("stage")
+            elif any(k in hl for k in _DETAIL_HEAD):
+                kinds.append("detail")
+            elif "hourly" in hl:
+                kinds.append("hourly")
+            elif "weekly" in hl and "%" not in hl:
+                kinds.append("weekly")
+            else:
+                kinds.append("pct")
+        if kinds.count("hourly") > 1 or kinds.count("weekly") > 1 or kinds.count("detail") > 1:
+            continue
+        pct_cols = [i for i, k in enumerate(kinds) if k == "pct"]
+        if not pct_cols and "hourly" not in kinds:
+            continue
+        rows, bad = [], False
+        for r in body:
+            r = r + [""] * (width - len(r))
+            row = {"stage": re.sub(r"(?<=[a-z])\d$", "", r[0]).strip(), "pcts": [], "hourly": None, "weekly": None, "detail": ""}
+            for i, k in enumerate(kinds):
+                if k == "pct":
+                    p = _apprentice_pct(r[i])
+                    if p is None:
+                        bad = True
+                    row["pcts"].append(p)
+                elif k in ("hourly", "weekly"):
+                    row[k] = _money(r[i])
+                elif k == "detail" and kinds.count("pct") == 0:
+                    p = _apprentice_pct(r[i])
+                    row["detail"] = r[i][:120]
+                    if p is not None:
+                        row["pcts"] = [p]
+            if bad or (not row["pcts"] and row["hourly"] is None):
+                bad = True
+                break
+            rows.append(row)
+        if bad:
+            continue
+        columns = [_year12_label(heads[i]) for i in pct_cols] if len(pct_cols) > 1 else []
+        title_ = _apprentice_title(cap)
+        key = (title_, json_key(rows))
+        if key in seen:
+            continue
+        seen.add(key)
+        out.append({"title": title_, "base": _apprentice_base(cap, [heads[i] for i in pct_cols] or heads[1:])[:100],
+                    "columns": columns, "rows": rows})
+        if len(out) >= limit:
+            break
+    return out
+
+
+def json_key(rows) -> str:
+    return "|".join(f"{r['stage']}:{r['pcts']}:{r['hourly']}" for r in rows)

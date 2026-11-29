@@ -14,7 +14,7 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from awardparse import junior_pct, junior_tables, penalty_tables, rate_tables, title  # noqa: E402
+from awardparse import apprentice_tables, junior_pct, junior_tables, penalty_tables, rate_tables, title  # noqa: E402
 from tax import KINDS, calculate  # noqa: E402
 
 # Awards whose first table mixes streams or lacks labels; their level pages wait for clearer labels (see ROADMAP).
@@ -59,7 +59,7 @@ def parse(raw_dir: Path) -> dict:
                 entry = {"code": code, "slug": slug, "short": short, "blurb": blurb,
                          "name": re.sub(r"\s*\[MA\d+\]", "", title(html)),
                          "min_hourly": min(hourly), "tables": tables, "penalties": penalty_tables(html),
-                         "juniors": junior_tables(html),
+                         "juniors": junior_tables(html), "apprentices": apprentice_tables(html),
                          "source": f"https://awards.fairwork.gov.au/{code}.html", "fetched": date.today().isoformat()}
                 ok += 1
         if entry is None and code in old:
@@ -162,6 +162,48 @@ def junior_section(a: dict, row: dict | None, label: str, up: str, level_page: b
             f'Casual rates add the 25% casual loading. <a href="{up}pay-rates/junior.html">Compare junior rates across awards</a>. Source: <a href="{esc(a["source"])}">{esc(a["name"])}</a>, junior rates clause (checked {esc(a["fetched"])}).</p></section>')
 
 
+def apprentice_table_html(t: dict) -> str:
+    has_h = any(r["hourly"] for r in t["rows"])
+    has_w = any(r["weekly"] for r in t["rows"])
+    has_d = any(r["detail"] for r in t["rows"])
+    cols = t["columns"] or ([f"% of {t['base']}"] if any(r["pcts"] for r in t["rows"]) and not has_d else [])
+    heads = "<th>Stage</th>" + ("<th>How it is worked out</th>" if has_d else "") + "".join(f"<th>{esc(c)}</th>" for c in cols)
+    heads += ("<th>Hourly</th><th>Casual hourly</th>" if has_h else "") + ("<th>Weekly (38 hrs)</th>" if has_w else "")
+    trs = []
+    for r in t["rows"]:
+        cells = f"<td>{esc(r['stage'])}</td>"
+        if has_d:
+            cells += f"<td>{esc(r['detail'])}</td>"
+        if cols:
+            cells += "".join(f"<td>{p:g}%</td>" for p in r["pcts"]) or "<td>—</td>" * len(cols)
+        if has_h:
+            cells += f"<td>${r['hourly']:.2f}</td><td>${r['hourly'] * 1.25:.2f}</td>" if r["hourly"] else "<td>—</td><td>—</td>"
+        if has_w:
+            cells += f"<td>${r['weekly']:,.2f}</td>" if r["weekly"] else "<td>—</td>"
+        trs.append(f"<tr>{cells}</tr>")
+    base = f' <span class="muted small">(% of the {esc(t["base"])})</span>' if t["columns"] else ""
+    return (f'<h3>{esc(t["title"])}{base}</h3><div class="tablewrap"><table class="result award apprentice"><thead><tr>{heads}</tr></thead>'
+            f'<tbody>{"".join(trs)}</tbody></table></div>')
+
+
+def apprentice_section(a: dict, up: str) -> str:
+    ts = a.get("apprentices") or []
+    if not ts:
+        return ""
+    any_dollars = any(r["hourly"] for t in ts for r in t["rows"])
+    how = ("Where the award prints dollar amounts they are shown; otherwise the award sets a percentage of a base rate, "
+           "and the base (usually the award's \"standard rate\") is defined in the award's definitions clause.") if any_dollars else (
+           "The award sets each rate as a percentage of a base rate, usually the award's \"standard rate\", which is defined in the award's definitions clause. "
+           "Multiply that weekly rate by the percentage, then divide by 38 for the hourly rate.")
+    return (f'<section id="apprentice"><h2>Apprentice pay rates</h2>'
+            f'<p>Apprentices under the {esc(a["name"])} are paid by year or stage of their apprenticeship. {how} '
+            f'Adult apprentices (21 and over) and school-based apprentices can have different rates, so check the award.</p>'
+            f'{"".join(apprentice_table_html(t) for t in ts)}'
+            f'<p class="small muted">Casual hourly adds the 25% casual loading. <a href="{up}pay-rates/apprentice.html">Compare apprentice rates across awards</a>. '
+            f'Source: <a href="{esc(a["source"])}">{esc(a["name"])}</a>, apprentice rates clause (checked {esc(a["fetched"])}). '
+            f'Tables for apprentices who started before 2014 or 2015 are left out.</p></section>')
+
+
 def level_rows(a: dict) -> list[tuple[dict, str, str]]:
     """(row, label, path) for each classification that gets its own page: first table, unique short names."""
     if a["slug"] in LEVEL_SKIP or not a["tables"]:
@@ -222,7 +264,7 @@ def level_page(a: dict, row: dict, label: str, path: str, siblings, page, ad_slo
 <li>Your exact take-home: <a href="{up}index.html">tax calculator for every visa</a></li>
 <li>Not sure of your level? The classification definitions are in the award itself: <a href="{esc(a["source"])}">read the {esc(a["short"])} award</a>.</li>
 <li>Think you're underpaid? The <a href="https://www.fairwork.gov.au/contact-us">Fair Work Ombudsman</a> (13 13 94) helps for free, including visa holders.</li></ul>
-<p class="small muted">Sources: adult minimum rate from the <a href="{esc(a["source"])}">{esc(a["name"])}</a> on the Fair Work Commission award viewer (checked {esc(a["fetched"])}); tax from <a href="https://www.ato.gov.au/tax-rates-and-codes">ATO tax rates</a>. Apprentice and allowance rates differ. General information only.</p></section>
+<p class="small muted">Sources: adult minimum rate from the <a href="{esc(a["source"])}">{esc(a["name"])}</a> on the Fair Work Commission award viewer (checked {esc(a["fetched"])}); tax from <a href="https://www.ato.gov.au/tax-rates-and-codes">ATO tax rates</a>. {f'<a href="{up}pay-rates/{a["slug"]}.html#apprentice">Apprentice rates</a> and allowances differ' if a.get("apprentices") else "Apprentice and allowance rates differ"}. General information only.</p></section>
 {cross_sell(up)}"""
     title_ = f"{label} pay rate 2026-27: ${h:.2f} an hour, {m0(r_ft['net'] / 52)} a week take-home"
     desc = (f"{label} minimum pay from 1 July 2026: ${h:.2f}/hour, ${h * 1.25:.2f} casual, ${wk:,.2f} a week. "
@@ -243,6 +285,15 @@ def salary_link(up: str, weekly: float) -> str:
     yearly = int(round(weekly * 52 / 1000.0)) * 1000
     yearly = min(max(yearly, 20000), 300000)
     return f'<a href="{up}salary/{yearly}.html">${yearly // 1000}k salary after tax</a>'
+
+
+def extras_note(a: dict) -> str:
+    have = [n for n, k in (("Junior", "juniors"), ("apprentice", "apprentices")) if a.get(k)]
+    miss = [n for n, k in (("Junior", "juniors"), ("apprentice", "apprentices")) if not a.get(k)]
+    out = (" and ".join(have) + " rates are below. ") if have else ""
+    miss.append("allowance")
+    rest = ", ".join(miss[:-1]) + " and " + miss[-1] if len(miss) > 1 else miss[0]
+    return out + rest[0].upper() + rest[1:] + " rates are in the award itself."
 
 
 def award_page(a: dict, page, ad_slot, cross_sell) -> tuple[str, str]:
@@ -266,10 +317,11 @@ def award_page(a: dict, page, ad_slot, cross_sell) -> tuple[str, str]:
     body = f"""<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}pay-rates/index.html">Pay rates</a> › {esc(a["short"])}</p>
 <h1>{esc(a["short"])} award pay rates 2026-27</h1>
 <p class="lead">{esc(a["blurb"])} Under the {esc(a["name"])} the lowest adult rate is <strong>${a["min_hourly"]:.2f} an hour</strong> (${a["min_hourly"] * 1.25:.2f} for casuals, including the 25% casual loading).</p>
-<p class="small muted">Rates copied automatically from the official award on the Fair Work website (checked {esc(a["fetched"])}). {"Junior rates are below; apprentice" if a.get("juniors") else "Junior, apprentice"} and allowance rates are in the award itself. <a href="{esc(a["source"])}">Read the full award</a>.</p>
+<p class="small muted">Rates copied automatically from the official award on the Fair Work website (checked {esc(a["fetched"])}). {extras_note(a)} <a href="{esc(a["source"])}">Read the full award</a>.</p>
 {ad_slot()}
 <section><h2>Minimum pay by classification</h2>{"".join(parts)}</section>
 {junior_section(a, first, level_label(a, first["name"]), up)}
+{apprentice_section(a, up)}
 {pen_section}
 <section><h2>Check your pay</h2><ul class="list">
 <li>Find your take-home pay: <a href="{up}index.html">tax calculator for every visa</a></li>
@@ -342,6 +394,38 @@ def junior_hub(awards_: list[dict], page, ad_slot, cross_sell) -> str:
                 "Minimum pay for 15, 16, 17, 18, 19 and 20 year olds under the Retail, Fast Food, Hospitality, Restaurant, Clerks and other awards.", body, up)
 
 
+def apprentice_hub(awards_: list[dict], page, ad_slot, cross_sell) -> str:
+    up = "../"
+    trs = []
+    for a in awards_:
+        for t in a.get("apprentices") or []:
+            r1 = t["rows"][0]
+            pct = " / ".join(f"{p:g}%" for p in r1["pcts"]) or esc(r1["detail"]) or "—"
+            last = t["rows"][-1]
+            pct_last = " / ".join(f"{p:g}%" for p in last["pcts"]) or "—"
+            hourly = f"${r1['hourly']:.2f}" if r1["hourly"] else "—"
+            cols = f'<br><small class="muted">{esc(" / ".join(t["columns"]))}</small>' if t["columns"] else ""
+            trs.append(f'<tr><td><a href="{up}pay-rates/{a["slug"]}.html#apprentice">{esc(a["short"])}</a><br><small class="muted">{esc(t["title"])}</small></td>'
+                       f'<td>{pct}{cols}</td><td>{esc(last["stage"])}: {pct_last}</td><td>{hourly}</td><td><small>{esc(t["base"])}</small></td></tr>')
+    none_ = ", ".join(f'<a href="{up}pay-rates/{a["slug"]}.html">{esc(a["short"])}</a>' for a in awards_ if not a.get("apprentices"))
+    body = f"""<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}pay-rates/index.html">Pay rates</a> › Apprentice rates</p>
+<h1>Apprentice pay rates in Australia 2026-27</h1>
+<p class="lead">Apprentices are paid a percentage of a trade rate that rises each year (or stage) of the apprenticeship. Here are the apprentice rates in each major award, copied from the awards on the Fair Work website.</p>
+{ad_slot()}
+<section><h2>Apprentice rates by award</h2>
+<div class="tablewrap"><table class="result award apprentice-hub"><thead><tr><th>Award and apprenticeship</th><th>First year or stage</th><th>Final year or stage</th><th>First-year hourly (if printed)</th><th>Percentage of</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>
+<p class="small muted">Where there are two percentages, the first is for apprentices who have not completed Year 12 and the second for those who have. The base rate (often called the "standard rate") is defined in each award. Casuals get 25% more. Rates for adult apprentices and for apprentices who started before 2014 or 2015 are different and are not shown.</p></section>
+<section><h2>Awards with no apprentice rate table</h2><p>We found no apprentice rate table in these awards: {none_}. Apprentices in these industries may be covered by a different award, such as the Manufacturing, Electrical or Building awards. Check with the Fair Work Ombudsman.</p></section>
+<section><h2>Check your pay</h2><ul class="list">
+<li>Take-home pay after tax: <a href="{up}index.html">tax calculator</a>. Many first-year apprentices earn under the $18,200 tax-free threshold for part of the year.</li>
+<li>Under 21 and not an apprentice? See <a href="{up}pay-rates/junior.html">junior pay rates</a>.</li>
+<li>Think you're underpaid? The <a href="https://www.fairwork.gov.au/contact-us">Fair Work Ombudsman</a> (13 13 94) helps for free.</li></ul>
+<p class="small muted">Sources: apprentice rate clauses of each award on the <a href="https://awards.fairwork.gov.au/">Fair Work award viewer</a>, checked automatically. General information only.</p></section>
+{cross_sell(up)}"""
+    return page("pay-rates/apprentice.html", "Apprentice pay rates 2026-27: every award, by year of apprenticeship",
+                "Apprentice pay rates by year under the Retail, Hospitality, Hair and Beauty, Construction, Electrical and other awards, from the Fair Work award viewer.", body, up)
+
+
 def award_pages(page, ad_slot, cross_sell) -> dict[str, str]:
     p = HERE / "awards.json"
     if not p.exists():
@@ -350,6 +434,8 @@ def award_pages(page, ad_slot, cross_sell) -> dict[str, str]:
     data = json.loads(p.read_text(encoding="utf-8"))["awards"]
     if any(a.get("juniors") for a in data):
         out["pay-rates/junior.html"] = junior_hub(data, page, ad_slot, cross_sell)
+    if any(a.get("apprentices") for a in data):
+        out["pay-rates/apprentice.html"] = apprentice_hub(data, page, ad_slot, cross_sell)
     for a in data:
         path, html = award_page(a, page, ad_slot, cross_sell)
         out[path] = html
