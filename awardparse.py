@@ -299,9 +299,6 @@ def _apprentice_title(cap: str) -> str:
         return "Apprentices (other than adult apprentices)"
     if re.search(r"covered by the Electrotechnology", cap) and not re.search(r"excluding apprentices covered", cap):
         return "Electrotechnology apprentices (electrical trades)"
-    m = re.search(r"(junior apprentices?[^:.;]*|adult apprentices?[^:.;]*|[a-z]+ apprentices)", cap, re.I)
-    if m and not re.match(r"(for|all|the|an?|other) apprentices", m.group(1), re.I):
-        return m.group(1).strip()[0].upper() + m.group(1).strip()[1:110]
     return "Apprentice rates"
 
 
@@ -377,6 +374,9 @@ def apprentice_tables(html: str, limit: int = 4):
             continue
         columns = [_year12_label(heads[i]) for i in pct_cols] if len(pct_cols) > 1 else []
         title_ = _apprentice_title(cap)
+        since = re.search(r"on or after 1 January (20\d\d)", cap)
+        if since and since.group(1) not in title_:
+            title_ += f" (started on or after 1 January {since.group(1)})"
         key = (title_, json_key(rows))
         if key in seen:
             continue

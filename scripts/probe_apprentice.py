@@ -16,3 +16,4 @@ for code in awards.AWARDS:
     for t in ts:
         print("CHK", code, t["title"], "|", t["base"], "|", t["columns"], "|", t["rows"][0]["pcts"], t["rows"][0]["hourly"])
     print("APPR", json.dumps({"code": code, "apprentices": ts}))
+# rerun

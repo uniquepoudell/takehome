@@ -4,7 +4,7 @@ on:
     branches: [claude/project-thread-bdwh3k]
     paths: [scripts/probe_apprentice.py, .github/workflows/probe-apprentice.yml]
 permissions:
-  contents: read
+  contents: write
 jobs:
   probe:
     runs-on: ubuntu-latest
@@ -15,4 +15,8 @@ jobs:
       - run: |
           python scripts/fetch_awards.py raw $(python -c "import awards; print(' '.join(awards.AWARDS))") > /dev/null
           python awards.py parse raw
-          python scripts/probe_apprentice.py raw
+          python scripts/probe_apprentice.py raw | grep CHK
+          git config user.name "github-actions[bot]"
+          git config user.email "41898309+github-actions[bot]@users.noreply.github.com"
+          git add awards.json
+          git commit -m "Refresh awards.json with apprentice rates (dev helper)" && git push
