@@ -39,7 +39,7 @@ jobs:
         continue-on-error: true   # on failure the committed awards.json is used
         run: |
           python scripts/fetch_awards.py raw $(python -c "import awards; print(' '.join(awards.AWARDS))")
-          python awards.py parse raw
+          python awards.py parse raw | tee -a "$GITHUB_STEP_SUMMARY"
       - name: Build
         env:
           # Your domain, e.g. takehomecalc.com. Set under Settings > Secrets and variables > Actions > Variables.
