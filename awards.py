@@ -327,6 +327,7 @@ def award_page(a: dict, page, ad_slot, cross_sell) -> tuple[str, str]:
 {pen_section}
 <section><h2>Check your pay</h2><ul class="list">
 <li>Find your take-home pay: <a href="{up}index.html">tax calculator for every visa</a></li>
+<li>Check your payslip against this award: <a href="{up}tools/payslip-checker.html?award={a["slug"]}">payslip checker</a></li>
 <li>Weekend, night and public holiday pay: <a href="{up}tools/penalty-rates.html">penalty rates calculator</a></li>
 <li>Casual or permanent? <a href="{up}tools/casual-vs-permanent.html">Compare</a></li>
 <li>Think you're underpaid? Talk to the <a href="https://www.fairwork.gov.au/contact-us">Fair Work Ombudsman</a> on 13 13 94. It's free and available to visa holders.</li></ul></section>
@@ -428,6 +429,96 @@ def apprentice_hub(awards_: list[dict], page, ad_slot, cross_sell) -> str:
                 "Apprentice pay rates by year under the Retail, Hospitality, Hair and Beauty, Construction, Electrical and other awards, from the Fair Work award viewer.", body, up)
 
 
+_PEN_KEYS = (("sat", "saturday"), ("sun", "sunday"), ("ph", "public holiday"))
+
+
+def _pct_cell(c: str) -> float | None:
+    m = re.fullmatch(r"(\d+(?:\.\d+)?)\s*%?", (c or "").strip())
+    return float(m.group(1)) if m else None
+
+
+def penalty_multipliers(a: dict) -> dict:
+    """Weekend and public holiday % for ordinary hours, only where the award table is plain enough to read safely.
+    {"sat": {"perm": 125.0, "casual": 150.0 or None}, ...}. Overtime tables, time-of-day bands and
+    level-specific rows are left out (the payslip checker asks the user for those)."""
+    out: dict = {}
+    for t in a.get("penalties") or []:
+        if not t or len(t) < 2:
+            continue
+        heads = [" ".join(r[i] if i < len(r) else "" for r in t[:2]).lower() for i in range(len(t[0]))]
+        if "overtime" in heads[0] or any("overtime" in h for h in heads[1:]):
+            continue
+        perm_col = 1 if len(heads) > 1 and "casual" not in heads[1] else None
+        casual_col = 2 if len(heads) == 3 and "casual" in heads[2] else None
+        for row in t:
+            lab = (row[0] or "").strip().lower()
+            for key, word in _PEN_KEYS:
+                m = re.match(rf"^{word}s?\b(.*)$", lab)
+                if not m or key in out:
+                    continue
+                rest = m.group(1).strip()
+                if rest and not re.fullmatch(r"[—–-]\s*(all ordinary hours|any time of day)", rest):
+                    continue
+                perm = _pct_cell(row[perm_col]) if perm_col is not None and perm_col < len(row) else None
+                cas = _pct_cell(row[casual_col]) if casual_col is not None and casual_col < len(row) else None
+                if perm and perm >= 100:
+                    out[key] = {"perm": perm, "casual": cas if cas and cas >= 100 else None}
+    return out
+
+
+def payslip_data(data: list[dict]) -> list[dict]:
+    """Compact award data for the payslip checker (embedded in the page)."""
+    res = []
+    for a in data:
+        rows = [r for t in a["tables"][:1] for r in t["rows"] if r.get("hourly")]
+        if not rows:
+            continue
+        res.append({"slug": a["slug"], "short": a["short"], "name": a["name"], "source": a["source"], "fetched": a["fetched"],
+                    "levels": [[clean_name(r["name"])[:80], r["hourly"]] for r in rows], "pen": penalty_multipliers(a)})
+    return res
+
+
+def payslip_page(data: list[dict], page, ad_slot, cross_sell) -> str:
+    up = "../"
+    pd = payslip_data(data)
+    opts = "".join(f'<option value="{i}">{esc(a["short"])}</option>' for i, a in enumerate(pd))
+    hr = "".join(f'<div class="hr-row"><span>{lab}</span><input id="h_{k}" type="number" inputmode="decimal" step="any" value="{h}" aria-label="{lab} hours"><span>hrs at</span><input id="m_{k}" type="number" inputmode="decimal" step="any" value="{m}" aria-label="{lab} rate %"><span>%</span></div>'
+                 for k, lab, h, m in [("ord", "Weekday ordinary", 30, 100), ("sat", "Saturday", 0, ""), ("sun", "Sunday", 0, ""), ("ph", "Public holiday", 0, ""), ("ot", "Overtime", 0, 150), ("oth", "Other (evening, night)", 0, "")])
+    with_pen = ", ".join(a["short"] for a in pd if a["pen"])
+    body = f"""<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}tools/index.html">Work tools</a> › Payslip checker</p>
+<article><h1>Payslip checker: am I being underpaid?</h1>
+<p class="lead">Pick your award and level, enter the hours on your payslip, then the gross pay, tax withheld and super it shows. We compare it with the award minimum, an estimate of tax withheld and the 12% super guarantee. Nothing you type leaves your device.</p>
+<form class="calc tool" data-tool="payslip" onsubmit="return false">
+<div class="row"><label class="field"><span>Award</span><select id="award">{opts}</select></label>
+<label class="field"><span>Level</span><select id="level"></select></label>
+<label class="field"><span>Employment</span><select id="emp"><option value="perm">Full or part time</option><option value="casual">Casual</option></select></label>
+<label class="field"><span>Pay period</span><select id="weeks"><option value="1">Weekly</option><option value="2">Fortnightly</option></select></label></div>
+<div class="row"><label class="field"><span>Base hourly rate ($)</span><input id="base" type="number" inputmode="decimal" step="any" value=""><small>Award minimum for the level. Juniors and apprentices: type your own rate.</small></label></div>
+<h3>Hours on the payslip</h3>
+<p class="small muted">Rates are % of the base rate. Casual rates include the 25% loading. We fill in weekend and public holiday rates where the award table is clear; otherwise check your award and type them in.</p>
+<div class="grid-hours">{hr}</div>
+<h3>What the payslip says</h3>
+<div class="row"><label class="field"><span>Gross pay ($)</span><input id="gross" type="number" inputmode="decimal" step="any" value=""></label>
+<label class="field"><span>Tax withheld ($)</span><input id="tax" type="number" inputmode="decimal" step="any" value=""></label>
+<label class="field"><span>Super ($)</span><input id="super" type="number" inputmode="decimal" step="any" value=""></label>
+<label class="field"><span>Tax status</span><select id="kind"><option value="resident">Resident, claiming tax-free threshold</option><option value="whm">Working holiday maker</option><option value="foreign">Foreign resident</option></select></label></div>
+<div class="tool-out" aria-live="polite"></div>
+</form>
+<p class="small muted" id="ps-source"></p>
+<h2>How the check works</h2>
+<ul><li><strong>Award minimum:</strong> hours times the award's minimum hourly rate for your level, times the rate % for each kind of hour. Casual ordinary hours get the 25% casual loading. Allowances, junior and apprentice rates, and your actual roster rules are not included, so treat a small gap as a reason to check, not proof.</li>
+<li><strong>Tax withheld:</strong> a rough estimate from yearly tax on this pay repeated all year. Your employer uses the ATO withholding schedules, which round differently, so a gap of a few dollars is normal. For the exact figure use the <a href="https://www.ato.gov.au/calculators-and-tools/tax-withheld-calculator">ATO tax withheld calculator</a>.</li>
+<li><strong>Super:</strong> 12% of ordinary time earnings. Penalty rates for ordinary hours count; overtime doesn't (ATO list of <a href="https://www.ato.gov.au/businesses-and-organisations/super-for-employers/paying-super-contributions/how-much-super-to-pay/list-of-payments-that-are-ordinary-time-earnings">payments that are ordinary time earnings</a>).</li></ul>
+<p>Weekend and public holiday rates are filled in automatically for: {esc(with_pen) or "none yet"}. For other awards, find the rates on your <a href="{up}pay-rates/index.html">award page</a> or use the <a href="https://calculate.fairwork.gov.au/">Fair Work pay calculator</a>.</p>
+<h2>If your pay looks short</h2>
+<p>Check your award level and hours first, then raise it with your employer in writing. The <a href="https://www.fairwork.gov.au/pay-and-wages/paying-wages/pay-slips">Fair Work Ombudsman</a> explains what a payslip must show and can help for free, whatever your visa. This page is general information, not legal or tax advice.</p>
+</article>
+<script>window.PAYSLIP={json.dumps(pd, separators=(",", ":"))};</script>
+{ad_slot()}{cross_sell(up)}"""
+    return page("tools/payslip-checker.html", "Payslip checker: am I being paid the award rate?",
+                "Check your Australian payslip against your award's minimum pay, penalty rates, tax withheld and 12% super. Free, private, covers 20 awards.", body, up)
+
+
 def award_pages(page, ad_slot, cross_sell) -> dict[str, str]:
     p = HERE / "awards.json"
     if not p.exists():
@@ -438,6 +529,7 @@ def award_pages(page, ad_slot, cross_sell) -> dict[str, str]:
         out["pay-rates/junior.html"] = junior_hub(data, page, ad_slot, cross_sell)
     if any(a.get("apprentices") for a in data):
         out["pay-rates/apprentice.html"] = apprentice_hub(data, page, ad_slot, cross_sell)
+    out["tools/payslip-checker.html"] = payslip_page(data, page, ad_slot, cross_sell)
     for a in data:
         path, html = award_page(a, page, ad_slot, cross_sell)
         out[path] = html
