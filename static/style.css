@@ -64,3 +64,5 @@ ul.cards { list-style:none; padding:0; margin:0; }
 table.result.compact{min-width:0}
 table.compact th,table.compact td{padding:.45rem .4rem;font-size:.9rem;white-space:nowrap}
 @media (max-width:480px){table.compact .gross{display:none}table.compact th,table.compact td{padding:.4rem .3rem;font-size:.82rem}}
+.tool .field { max-width: 100%; min-width: 0; } .tool .field select { width: auto; max-width: 100%; text-overflow: ellipsis; }
+[data-tool="payslip"] .tool-out table.result { min-width: 0; } @media (max-width: 520px) { [data-tool="payslip"] .tool-out .result th, [data-tool="payslip"] .tool-out .result td { white-space: normal; padding: 6px 4px; font-size: .9rem; } }
