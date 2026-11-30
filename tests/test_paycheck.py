@@ -196,6 +196,62 @@ def test_apprentice_pages():
         assert "pay-rates/apprentice.html" in (base / "index.html").read_text()
 
 
+
+def test_penalty_multipliers():
+    import awards
+    data = {a["slug"]: a for a in json.loads((HERE / "awards.json").read_text())["awards"]}
+    r = awards.penalty_multipliers(data["retail"])
+    assert r["sat"] == {"perm": 125.0, "casual": 150.0} and r["sun"]["perm"] == 150.0 and r["ph"]["casual"] == 250.0
+    assert "sun" not in awards.penalty_multipliers(data["fast-food"])  # Sunday differs by level: left for the user
+    assert awards.penalty_multipliers(data["restaurant"])["sun"]["casual"] is None  # two casual columns
+    assert awards.penalty_multipliers(data["clerks"]) == {}  # overtime tables only
+    fake = {"penalties": [[["Overtime worked on", "Rate"], ["Saturday", "150%"]], [["Period", "Full-time", "Casual"], ["Saturday—between 7 am and 6 pm", "133", "150"], ["Sunday", "100% plus $2.95", "125%"]]]}
+    assert awards.penalty_multipliers(fake) == {}
+
+
+def test_payslip_page():
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "payslip-checker.html").read_text()
+        assert 'data-tool="payslip"' in html and "window.PAYSLIP=" in html
+        data = json.loads(html.split("window.PAYSLIP=", 1)[1].split(";</script>", 1)[0])
+        assert len(data) == 20 and data[0]["levels"][0][1] > 20
+        assert "href=\"payslip-checker.html\"" in (Path(d) / "pay" / "tools" / "index.html").read_text()
+        assert "payslip-checker.html?award=retail" in (Path(d) / "pay" / "pay-rates" / "retail.html").read_text()
+
+
+def test_payslip_js():
+    """Run the payslip tool in node with a stub form: retail L1 casual, 10 weekday + 5 Saturday hours."""
+    if not shutil.which("node"):
+        print("skip test_payslip_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+var R = JSON.parse(process.argv[2]); window.RATES = R; window.PAYSLIP = JSON.parse(process.argv[3]);
+window.PayCalc = require(process.argv[4]);
+var vals = {award: "0", emp: "casual", weeks: "1", base: "27.81", h_ord: "10", m_ord: "125", h_sat: "5", m_sat: "150",
+  h_sun: "0", m_sun: "", h_ph: "0", m_ph: "", h_ot: "0", m_ot: "175", h_oth: "0", m_oth: "", gross: "300", tax: "", super: "", kind: "resident"};
+var form = {getAttribute: function () { return "payslip"; }, addEventListener: function () {},
+  querySelector: function (s) { if (s === ".tool-out") return out; var id = s.slice(1);
+    return {value: vals[id], getAttribute: function () { return id + " hours"; }}; }};
+var out = {};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[5]);
+console.log(out.innerHTML);
+"""
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "payslip-checker.html").read_text()
+        data = html.split("window.PAYSLIP=", 1)[1].split(";</script>", 1)[0]
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        f = Path(d) / "t.js"; f.write_text(js)
+        res = subprocess.run(["node", str(f), rates, data, str(HERE / "static" / "calc.js"), str(HERE / "static" / "tools.js")], capture_output=True, text=True)
+        assert res.returncode == 0, res.stderr
+        o = res.stdout
+        # 10 x 27.81 x 1.25 + 5 x 27.81 x 1.5 = 347.63 + 208.58 = 556.20 -> payslip 300 is 256.20 short
+        assert "$256.20 short" in o, o
+        assert "$66.74" in o  # super 12% of 556.20
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

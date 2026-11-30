@@ -319,6 +319,7 @@ def index_page() -> str:
 <section><h2>Popular salaries</h2>{salary_list(popular, up)}<p><a href="salaries.html">All salaries and hourly rates →</a></p></section>
 <section><h2>Work and pay tools</h2><div class="cards">
   <a class="card" href="pay-rates/index.html"><strong>Minimum wage and award rates</strong><span>${tools.MW["hourly"]:.2f} an hour from {tools.MW["from"]}, plus your award's rates.</span><em>Check your pay →</em></a>
+  <a class="card" href="tools/payslip-checker.html"><strong>Payslip checker</strong><span>Am I being underpaid? Compare your payslip with your award.</span><em>Check →</em></a>
   <a class="card" href="tools/penalty-rates.html"><strong>Penalty rates and overtime</strong><span>Weekend, public holiday and overtime pay for a shift.</span><em>Calculate →</em></a>
   <a class="card" href="tools/salary-packaging.html"><strong>Salary packaging</strong><span>Nurses, paramedics and charity workers: see your extra take-home.</span><em>Calculate →</em></a>
   <a class="card" href="tools/casual-vs-permanent.html"><strong>Casual vs permanent</strong><span>Is the 25% loading worth giving up paid leave?</span><em>Compare →</em></a>

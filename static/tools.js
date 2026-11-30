@@ -74,12 +74,69 @@
       out += table([["Taxable income", fmt0.format(sal), fmt0.format(sal - amt - fee)], ["Tax, Medicare" + (help ? " and HELP" : ""), fmt0.format(before.total_tax), fmt0.format(after.total_tax + helpAmt)], ["Packaged benefits", "$0", fmt0.format(amt)], ["Spendable income", fmt0.format(before.net), fmt0.format(netAfter)]], ["", "Without", "With packaging"]);
       return out;
     },
+    payslip: function (f) {
+      var D = window.PAYSLIP || [], a = D[+$(f, "award")] || {}, casual = $(f, "emp") === "casual", wk = +$(f, "weeks") || 1;
+      var base = n(f, "base"), total = 0, ote = 0, rows = [], missing = [];
+      ["ord", "sat", "sun", "ph", "ot", "oth"].forEach(function (k) {
+        var h = n(f, "h_" + k), m = n(f, "m_" + k);
+        if (!h) return;
+        var lab = f.querySelector("#h_" + k).getAttribute("aria-label").replace(" hours", "");
+        if (!m) { missing.push(lab); return; }
+        var pay = h * base * m / 100; total += pay; if (k !== "ot") ote += pay;
+        rows.push([lab, h + " hrs", fmt.format(base * m / 100) + "/hr", fmt.format(pay)]);
+      });
+      var gross = n(f, "gross"), taxPaid = $(f, "tax") === "" ? null : n(f, "tax"), supPaid = $(f, "super") === "" ? null : n(f, "super");
+      var out = "";
+      if (missing.length) out += '<p class="small"><strong>Add a rate % for: ' + missing.join(", ") + ".</strong> Find it in the penalty rates table on your award page.</p>";
+      if (gross) {
+        var diff = gross - total;
+        out += diff >= -0.5 ? big(fmt.format(gross), "gross pay is at or above the award minimum of " + fmt.format(total) + " for these hours")
+          : big(fmt.format(-diff) + " short", "the award minimum for these hours is " + fmt.format(total) + ", your payslip shows " + fmt.format(gross));
+      } else out += big(fmt.format(total), "award minimum before tax for these hours. Enter your payslip's gross pay to compare.");
+      out += table(rows, ["", "Hours", "Minimum rate", "Minimum pay"]);
+      var useGross = gross || total, est = P.calculate(R, useGross * 52 / wk, $(f, "kind"), false).total_tax * wk / 52;
+      var sup = ote * R.super_rate;
+      var cmp = [["Gross pay", fmt.format(total), gross ? fmt.format(gross) : "–"],
+        ["Tax withheld (estimate)", fmt.format(est), taxPaid === null ? "–" : fmt.format(taxPaid)],
+        ["Super (" + Math.round(R.super_rate * 100) + "% of ordinary hours pay)", fmt.format(sup), supPaid === null ? "–" : fmt.format(supPaid)]];
+      out += table(cmp, ["", "Expected", "Your payslip"]);
+      var notes = [];
+      if (taxPaid !== null && Math.abs(taxPaid - est) > Math.max(10, est * 0.1)) notes.push("Tax withheld differs from our estimate by " + fmt.format(Math.abs(taxPaid - est)) + ". Check your tax file number declaration (tax-free threshold, HELP debt, visa) and the ATO tax withheld calculator.");
+      if (supPaid !== null && supPaid + 0.5 < sup) notes.push("Super looks " + fmt.format(sup - supPaid) + " lower than 12% of ordinary hours pay. Check your super fund account or ask your employer.");
+      if (notes.length) out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+      out += '<p class="small muted">Estimates only. HELP repayments, allowances, salary sacrifice and junior or apprentice rates are not included unless you change the base rate.</p>';
+      return out;
+    },
     convert: function (f) {
       var amt = n(f, "amount"), per = $(f, "per"), hrs = n(f, "hours") || 38, days = n(f, "days") || 5;
       var yearly = amt * { hour: hrs * 52, day: days * 52, week: 52, fortnight: 26, month: 12, year: 1 }[per];
       return table([["Hourly", fmt.format(yearly / 52 / hrs)], ["Daily", fmt.format(yearly / 52 / days)], ["Weekly", fmt.format(yearly / 52)], ["Fortnightly", fmt.format(yearly / 26)], ["Monthly", fmt.format(yearly / 12)], ["Yearly", fmt0.format(yearly)]], ["Before tax", ""]);
     }
   };
+  Array.prototype.forEach.call(document.querySelectorAll('form[data-tool="payslip"]'), function (f) {
+    var D = window.PAYSLIP || [], q = function (id) { return f.querySelector("#" + id); };
+    function rates() {
+      var a = D[+q("award").value] || {}, c = q("emp").value === "casual", pen = a.pen || {};
+      q("m_ord").value = c ? 125 : 100;
+      ["sat", "sun", "ph"].forEach(function (k) { var p = pen[k]; q("m_" + k).value = p ? (c ? (p.casual || "") : p.perm) : ""; });
+      q("m_ot").value = c ? 175 : 150;
+      var src = document.getElementById("ps-source");
+      if (src && a.source) src.innerHTML = 'Rates from the <a href="' + a.source + '">' + a.name + "</a> (checked " + a.fetched + "). Weekend and public holiday rates for ordinary hours" + (a.pen && Object.keys(a.pen).length ? " were read from the award's penalty rates table." : " aren't in a simple table for this award, so type them in.");
+    }
+    function levels() {
+      var a = D[+q("award").value] || { levels: [] };
+      q("level").innerHTML = a.levels.map(function (l, i) { return '<option value="' + i + '">' + l[0].replace(/</g, "&lt;") + "</option>"; }).join("");
+      base(); rates();
+    }
+    function base() { var a = D[+q("award").value], l = a && a.levels[+q("level").value]; if (l) q("base").value = l[1].toFixed(2); }
+    f.addEventListener("input", function (e) {
+      var id = e.target.id;
+      if (id === "award") levels(); else if (id === "level") base(); else if (id === "emp") rates();
+    });
+    var want = (location.search.match(/[?&]award=([a-z0-9-]+)/) || [])[1];
+    D.forEach(function (a, i) { if (a.slug === want) q("award").value = i; });
+    levels();
+  });
   Array.prototype.forEach.call(document.querySelectorAll("form[data-tool]"), function (f) {
     var fn = tools[f.getAttribute("data-tool")], out = f.querySelector(".tool-out");
     if (!fn) return;

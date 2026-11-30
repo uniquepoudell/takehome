@@ -29,6 +29,7 @@ def tool_box(tool: str, inner: str) -> str:
 
 
 TOOLS = [
+    ("payslip-checker", "Payslip checker: am I being underpaid?", "Check your payslip against your award's minimum pay, penalty rates, tax withheld and 12% super."),
     ("penalty-rates", "Penalty rates and overtime calculator", "Work out a shift's pay with weekend, public holiday, night and overtime rates, plus casual loading."),
     ("casual-vs-permanent", "Casual vs permanent: which pays more?", "Compare a casual rate with a permanent job once paid leave and public holidays are counted."),
     ("leave", "Annual leave and sick leave calculator", "How much annual leave and personal (sick) leave you build up, and what leave loading adds."),
@@ -86,12 +87,14 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <p>See what that is after tax with the <a href="{up}index.html">take-home pay calculator</a>.</p>""",
     }
     for slug, title, desc in TOOLS:
+        if slug not in bodies:  # built elsewhere (payslip checker lives in awards.py, it needs awards.json)
+            continue
         body = (f'<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}tools/index.html">Work tools</a> › {esc(title)}</p>'
                 f'<article>{bodies[slug]}</article>{ad_slot()}{more_tools(up, slug)}{cross_sell(up)}')
         out[f"tools/{slug}.html"] = page(f"tools/{slug}.html", f"{title} ({WORK['minimum_wage']['from'][-4:]})", desc, body, up)
 
     cards = "".join(f'<a class="card" href="{slug}.html"><strong>{esc(t)}</strong><span>{esc(d)}</span><em>Open →</em></a>' for slug, t, d in TOOLS)
-    out["tools/index.html"] = page("tools/index.html", "Free Australian work and pay tools", "Penalty rates, casual vs permanent, leave, notice and redundancy, salary packaging and pay conversion tools for Australian workers.",
+    out["tools/index.html"] = page("tools/index.html", "Free Australian work and pay tools", "Payslip checker, penalty rates, casual vs permanent, leave, notice and redundancy, salary packaging and pay conversion tools for Australian workers.",
                                    f'<h1>Work and pay tools</h1><p class="lead">Free tools for everyone working in Australia. Nothing you type leaves your device.</p><div class="cards">{cards}</div>{cross_sell(up)}', up)
     out["pay-rates/index.html"] = minimum_wage_page(page, ad_slot, cross_sell)
     return out
