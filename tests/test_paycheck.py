@@ -252,6 +252,51 @@ console.log(out.innerHTML);
         assert "$66.74" in o  # super 12% of 556.20
 
 
+def test_super_page():
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "super-calculator.html").read_text()
+        assert "$32,500" in html and "contributions-caps" in html and "division-293" in html
+        assert 'data-tool="super"' in html
+        assert "tools/super-calculator.html" in (Path(d) / "pay" / "index.html").read_text()
+        assert "super-calculator.html" in (Path(d) / "pay" / "tools" / "index.html").read_text()
+
+
+def test_super_js():
+    """$85k salary, $5k sacrifice, $40k balance, age 30 to 31, 0% return: one year of contributions."""
+    if not shutil.which("node"):
+        print("skip test_super_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+window.RATES = JSON.parse(process.argv[2]); window.PayCalc = require(process.argv[3]);
+var vals = {salary: "85000", sacrifice: "5000", balance: "40000", age: "30", retire: "31", ret: "0", wage: "0", infl: "0", help: "0"};
+var out = {};
+var form = {getAttribute: function () { return "super"; }, addEventListener: function (e, cb) { form.cb = cb; },
+  querySelector: function (s) { if (s === ".tool-out") return out; return {value: vals[s.slice(1)]}; }};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[4]);
+console.log(out.innerHTML);
+vals.salary = "260000"; vals.sacrifice = "0"; form.cb();
+console.log("|||" + out.innerHTML);
+"""
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "super-calculator.html").read_text()
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        f = Path(d) / "t.js"; f.write_text(js)
+        res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "calc.js"), str(HERE / "static" / "tools.js")], capture_output=True, text=True)
+        assert res.returncode == 0, res.stderr
+        o, hi = res.stdout.split("|||")
+        # $260k: SG 31,200; Div 293 income 291,200 is 41,200 over $250k -> 15% of lesser (31,200) = 4,680
+        assert "Division 293 tax" in hi and "$4,680" in hi, hi
+        # SG 10,200 + 5,000 = 15,200 concessional; 15% tax 2,280; net 12,920; 40,000 + 12,920 = 52,920
+        assert "$52,920 at age 31" in o, o
+        assert "$10,200" in o and "$2,280" in o and "$17,300 of the $32,500 cap unused" in o
+        # taxable 85k -> 80k at 30% marginal + 2% Medicare: take-home falls by 5,000 x 0.32 = 3,400
+        assert "costs you $3,400" in o, o
+        assert "Division 293" not in o
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
