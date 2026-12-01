@@ -3,7 +3,7 @@
 - [ ] Payslip checker v2: fill evening/night and overtime rates from award tables, Sunday by level for Fast food, casual columns for Restaurants, junior/apprentice base rate by age
 - [ ] Junior rates on the hub for job-specific tables (childcare L1-2, health support services, trolley collectors, storage % of grade 1)
 - [ ] SCHADS, Nurses, Aged care, Childcare: clearer labels for pay point tables, then turn on their level pages (remove from LEVEL_SKIP in awards.py)
-- [ ] Super calculator (balance projection, concessional cap, salary sacrifice)
+- [ ] Super: low income super tax offset (LISTO) and government co-contribution in the super calculator; personal deductible contributions
 - [ ] Tax refund estimator (withheld vs actual tax, work deductions incl. new $1,000 standard deduction from 2026-27)
 - [ ] Novated lease calculator (EV FBT exemption)
 - [ ] Pay rise calculator and "pay increase from 1 July" pages per award
@@ -17,6 +17,7 @@
 - [ ] Email "pay rate change" alerts (needs owner to pick a newsletter tool)
 
 ## Done
+- 2026-12-01: super and salary sacrifice calculator (/tools/super-calculator.html): employer SG, 15% contributions tax, Division 293, 2026-27 concessional cap ($32,500) check with carry-forward note, take-home cost of salary sacrifice, balance projection at retirement (nominal and today's dollars); caps in rates.json `super_caps`
 - 2026-11-30: payslip checker (/tools/payslip-checker.html): pick award and level, enter hours, gross, tax and super; compares with award minimum (weekend and public holiday rates read from award tables for 7 awards), estimated tax withheld and 12% super on ordinary time earnings; linked from every award page, tools index and home
 - 2026-11-29: apprentice pay rates parsed from 10 awards (year/stage %, Year 12 columns, printed $ where the award has them; pre-2014/2015 tables skipped), shown on award pages, new hub /pay-rates/apprentice.html; build log now writes the awards parse count to the job summary
 - 2026-11-28: junior pay rates (under 21) parsed from 15 awards; shown on award pages, level pages (respecting "levels 1-3 only"), and a new hub /pay-rates/junior.html with hourly pay by age; Retail and Fast Food phase-in to 2029 shown
