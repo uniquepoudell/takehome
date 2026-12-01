@@ -10,10 +10,14 @@
   "medicare": {"rate": 0.02, "low": 28011, "high": 35013, "_note": "Single low-income thresholds are the 2025-26 figures until the ATO publishes 2026-27."},
   "help": {"threshold": 69528, "band2": 129717, "band2_base": 9028, "top": 186051, "rate1": 0.15, "rate2": 0.17, "top_rate": 0.10},
   "super_rate": 0.12,
+  "super_caps": {"concessional": 32500, "non_concessional": 130000, "carry_forward_tsb": 500000, "contributions_tax": 0.15, "div293_threshold": 250000, "div293_rate": 0.15, "_note": "2026-27 caps from ATO contributions caps page (updated 11 Sep 2026). Concessional cap is indexed to AWOTE in $2,500 steps; recheck each July."},
   "sources": [
     ["ATO: new tax cuts (15% rate from 1 July 2026)", "https://www.ato.gov.au/about-ato/new-legislation/in-detail/individuals/personal-income-tax-new-tax-cuts-for-every-australian-taxpayer"],
     ["ATO: working holiday maker tax rates", "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-working-holiday-makers"],
     ["ATO: study and training loan repayment thresholds", "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-rates-and-repayment-thresholds"],
+    ["ATO: contributions caps", "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/contributions-caps"],
+    ["ATO: concessional contributions cap and carry-forward", "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/concessional-contributions-cap"],
+    ["ATO: Division 293 tax", "https://www.ato.gov.au/individuals-and-families/super-for-individuals-and-families/super/growing-and-keeping-track-of-your-super/caps-limits-and-tax-on-super-contributions/division-293-tax-on-concessional-contributions-by-high-income-earners"],
     ["ATO: super guarantee", "https://www.ato.gov.au/businesses-and-organisations/super-for-employers/paying-super-contributions/how-much-super-to-pay"]
   ]
 }

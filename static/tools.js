@@ -107,6 +107,42 @@
       out += '<p class="small muted">Estimates only. HELP repayments, allowances, salary sacrifice and junior or apprentice rates are not included unless you change the base rate.</p>';
       return out;
     },
+    super: function (f) {
+      var C = R.super_caps, sal = n(f, "salary"), sac = Math.min(Math.max(0, n(f, "sacrifice")), sal), help = $(f, "help") === "1";
+      var bal0 = n(f, "balance"), age = n(f, "age"), retire = n(f, "retire"), ret = n(f, "ret") / 100, wage = n(f, "wage") / 100, infl = n(f, "infl") / 100;
+      function year(s, x) {
+        var sg = s * R.super_rate, cc = sg + x, tax = cc * C.contributions_tax;
+        var d293 = 0, base = s - x + cc;
+        if (base > C.div293_threshold) d293 = Math.min(cc, base - C.div293_threshold) * C.div293_rate;
+        return { sg: sg, cc: cc, tax: tax, d293: d293, net: cc - tax - d293 };
+      }
+      function project(x) {
+        var b = bal0, yrs = Math.max(0, Math.round(retire - age));
+        for (var y = 0; y < yrs; y++) b = b * (1 + ret) + year(sal * Math.pow(1 + wage, y), x).net;
+        return { bal: b, yrs: yrs, today: b / Math.pow(1 + infl, yrs) };
+      }
+      var now = year(sal, sac), p = project(sac), p0 = project(0);
+      var before = P.calculate(R, sal, "resident", false), after = P.calculate(R, sal - sac, "resident", false);
+      var helpAmt = help ? P.helpRepay(R, sal) : 0;
+      var cost = before.net - after.net;
+      var out = big(fmt0.format(p.bal) + " at age " + retire, "about " + fmt0.format(p.today) + " in today's dollars, after " + p.yrs + " years at " + (ret * 100).toFixed(1) + "% a year");
+      var rows = [["Employer super (" + Math.round(R.super_rate * 100) + "%)", fmt0.format(now.sg)], ["Salary sacrifice", fmt0.format(sac)],
+        ["Contributions tax (" + Math.round(C.contributions_tax * 100) + "%)", "−" + fmt0.format(now.tax)]];
+      if (now.d293) rows.push(["Division 293 tax", "−" + fmt0.format(now.d293)]);
+      rows.push(["Into your super this year", fmt0.format(now.net)]);
+      out += table(rows, ["This year", ""]);
+      var over = now.cc - C.concessional;
+      out += '<p class="small">' + (over > 0
+        ? "<strong>Concessional contributions of " + fmt0.format(now.cc) + " are " + fmt0.format(over) + " over the " + fmt0.format(C.concessional) + " cap.</strong> The excess is taxed at your marginal rate less a 15% offset, unless you can use unused cap amounts from earlier years (total super balance under " + fmt0.format(C.carry_forward_tsb) + ")."
+        : "Concessional contributions of " + fmt0.format(now.cc) + " leave " + fmt0.format(-over) + " of the " + fmt0.format(C.concessional) + " cap unused this year.") + "</p>";
+      if (sac > 0) {
+        out += table([["Take-home pay a year", fmt0.format(before.net - helpAmt), fmt0.format(after.net - helpAmt)],
+          ["Super at " + retire, fmt0.format(p0.bal), fmt0.format(p.bal)],
+          ["In today's dollars", fmt0.format(p0.today), fmt0.format(p.today)]], ["", "No sacrifice", "Sacrifice " + fmt0.format(sac)]);
+        out += '<p class="small">Salary sacrificing ' + fmt0.format(sac) + " costs you " + fmt0.format(cost) + " in take-home pay (" + fmt0.format(cost / 26) + " a fortnight) and adds " + fmt0.format(now.net - year(sal, 0).net) + " to your super this year after contributions tax. Net tax saving: " + fmt0.format(now.net - year(sal, 0).net - cost) + " a year." + (help ? " Salary sacrifice still counts as income for HELP repayments." : "") + "</p>";
+      }
+      return out;
+    },
     convert: function (f) {
       var amt = n(f, "amount"), per = $(f, "per"), hrs = n(f, "hours") || 38, days = n(f, "days") || 5;
       var yearly = amt * { hour: hrs * 52, day: days * 52, week: 52, fortnight: 26, month: 12, year: 1 }[per];

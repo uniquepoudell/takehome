@@ -9,6 +9,8 @@ from pathlib import Path
 HERE = Path(__file__).resolve().parent
 WORK = json.loads((HERE / "work.json").read_text(encoding="utf-8"))
 MW = WORK["minimum_wage"]
+RATES = json.loads((HERE / "rates.json").read_text(encoding="utf-8"))
+SC = RATES["super_caps"]
 
 
 def money2(v: float) -> str:
@@ -35,6 +37,7 @@ TOOLS = [
     ("leave", "Annual leave and sick leave calculator", "How much annual leave and personal (sick) leave you build up, and what leave loading adds."),
     ("notice-redundancy", "Notice period and redundancy pay calculator", "Minimum notice and redundancy pay under the National Employment Standards, by years of service."),
     ("salary-packaging", "Salary packaging calculator (hospitals and charities)", "How much more you take home by salary packaging at a hospital, ambulance service or charity."),
+    ("super-calculator", "Super and salary sacrifice calculator", "Project your super to retirement, check the concessional cap and see what salary sacrifice costs in take-home pay."),
     ("pay-converter", "Hourly, weekly, fortnightly and yearly pay converter", "Convert an hourly rate to weekly, fortnightly, monthly and yearly pay, and back."),
 ]
 
@@ -81,6 +84,18 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <li>Meal entertainment and holiday accommodation can be packaged on top, up to a separate ${WORK["salary_packaging"]["meal_entertainment_grossed"]:,} grossed-up cap.</li>
 <li>The packaged amount appears on your income statement as a reportable fringe benefit. It doesn't change your income tax, but it counts for HELP repayments, some government payments and the Medicare levy surcharge.</li></ul>
 {sources(WORK["salary_packaging"]["sources"])}""",
+        "super-calculator": f"""<h1>Super and salary sacrifice calculator ({RATES["year"]})</h1>
+<p class="lead">See how much super your employer pays, what salary sacrificing extra costs you in take-home pay, whether you stay under the {RATES["year"]} concessional cap of ${SC["concessional"]:,}, and roughly what your balance could be at retirement.</p>
+{tool_box("super", '<div class="row">' + field("salary", "Yearly salary before super ($)", 85000) + field("sacrifice", "Salary sacrifice ($/year)", 0, "Extra pre-tax contributions") + field("balance", "Super balance now ($)", 40000) + field("age", "Your age", 30) + field("retire", "Retirement age", 67) + field("ret", "Investment return after fees (%/yr)", 6, "Your assumption") + field("wage", "Pay rise a year (%)", 3) + field("infl", "Inflation (%/yr)", 2.5, "For today's dollars") + '<label class="field"><span>HELP debt?</span><select id="help"><option value="0">No</option><option value="1">Yes</option></select></label></div>')}
+<h2>The {RATES["year"]} rules in brief</h2>
+<ul><li>Your employer must pay super guarantee of {RATES["super_rate"] * 100:.0f}% of your ordinary time earnings, on top of your pay.</li>
+<li>Employer super, salary sacrifice and personal contributions you claim as a tax deduction are <strong>concessional contributions</strong>. Your fund takes {SC["contributions_tax"] * 100:.0f}% contributions tax from them, which is usually less than your marginal tax rate.</li>
+<li>The concessional cap is ${SC["concessional"]:,} a year from 1 July 2026 (it was $30,000 in 2024-25 and 2025-26). Amounts over it are taxed at your marginal rate less a 15% offset.</li>
+<li>If your total super balance was under ${SC["carry_forward_tsb"]:,} on 30 June last year, you can use unused cap amounts from up to 5 previous years. The ATO shows yours in ATO online services.</li>
+<li>If your income plus concessional contributions is over ${SC["div293_threshold"]:,}, Division 293 tax adds another {SC["div293_rate"] * 100:.0f}% on the contributions above that line.</li>
+<li>The non-concessional (after-tax) cap is ${SC["non_concessional"]:,} a year.</li></ul>
+<p class="small muted">The projection is an illustration, not a forecast or financial advice: returns go up and down, fees and insurance vary by fund, and caps and super guarantee rules change. It assumes contributions go in at the end of each year, the cap stays at today's figure, and you work full time until retirement. Talk to your fund or a licensed adviser before making changes.</p>
+{sources([s for s in RATES["sources"] if "super" in s[1] or "contributions" in s[1] or "division-293" in s[1]])}""",
         "pay-converter": f"""<h1>Pay converter: hourly to yearly and back</h1>
 <p class="lead">Convert any pay amount between hourly, daily, weekly, fortnightly, monthly and yearly, before tax.</p>
 {tool_box("convert", '<div class="row">' + field("amount", "Pay ($)", f"{nmw:.2f}") + '<label class="field"><span>per</span><select id="per"><option value="hour">hour</option><option value="day">day</option><option value="week">week</option><option value="fortnight">fortnight</option><option value="month">month</option><option value="year">year</option></select></label>' + field("hours", "Hours a week", 38) + field("days", "Days a week", 5) + '</div>')}
