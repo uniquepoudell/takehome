@@ -11,6 +11,7 @@ WORK = json.loads((HERE / "work.json").read_text(encoding="utf-8"))
 MW = WORK["minimum_wage"]
 RATES = json.loads((HERE / "rates.json").read_text(encoding="utf-8"))
 SC = RATES["super_caps"]
+PY = RATES["prior_years"]["2025-26"]
 
 
 def money2(v: float) -> str:
@@ -38,6 +39,7 @@ TOOLS = [
     ("notice-redundancy", "Notice period and redundancy pay calculator", "Minimum notice and redundancy pay under the National Employment Standards, by years of service."),
     ("salary-packaging", "Salary packaging calculator (hospitals and charities)", "How much more you take home by salary packaging at a hospital, ambulance service or charity."),
     ("super-calculator", "Super and salary sacrifice calculator", "Project your super to retirement, check the concessional cap and see what salary sacrifice costs in take-home pay."),
+    ("tax-refund", "Tax refund estimator (2025-26 and 2026-27)", "Estimate your tax refund or tax bill: tax on your taxable income vs tax withheld, with deductions, HELP and the new $1,000 standard deduction."),
     ("pay-converter", "Hourly, weekly, fortnightly and yearly pay converter", "Convert an hourly rate to weekly, fortnightly, monthly and yearly pay, and back."),
 ]
 
@@ -96,6 +98,28 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <li>The non-concessional (after-tax) cap is ${SC["non_concessional"]:,} a year.</li></ul>
 <p class="small muted">The projection is an illustration, not a forecast or financial advice: returns go up and down, fees and insurance vary by fund, and caps and super guarantee rules change. It assumes contributions go in at the end of each year, the cap stays at today's figure, and you work full time until retirement. Talk to your fund or a licensed adviser before making changes.</p>
 {sources([s for s in RATES["sources"] if "super" in s[1] or "contributions" in s[1] or "division-293" in s[1]])}""",
+        "tax-refund": f"""<h1>Tax refund estimator: 2025-26 and 2026-27</h1>
+<p class="lead">Your employer takes tax out of each pay. At tax time the ATO works out the tax on your whole year's taxable income. If more was withheld than you owe, you get a refund; if less, you get a bill. Enter the figures from your income statement in myGov to see roughly which way it goes.</p>
+{tool_box("refund", '<div class="row"><label class="field"><span>Income year</span><select id="year">' + "".join(f'<option value="{y}">{y} ({esc(RATES["prior_years"][y]["year_long"])})</option>' for y in RATES["prior_years"]) + f'<option value="{RATES["year"]}">{RATES["year"]} ({esc(RATES["year_long"])})</option></select></label>'
+  + '<label class="field"><span>Residency for tax</span><select id="kind"><option value="resident">Australian resident (incl. most students)</option><option value="whm">Working holiday maker (417/462)</option><option value="foreign">Foreign resident</option></select></label>'
+  + field("gross", "Salary and wages for the year ($)", 65000, "Gross, from your income statement") + field("withheld", "Tax withheld ($)", 12000, "From your income statement") + field("other", "Other income ($)", 0, "Bank interest, side jobs, etc.")
+  + field("work", "Work-related expenses ($)", 0, "Itemised: uniforms, tools, car, home office") + field("deductions", "Other deductions ($)", 0, "Donations, tax agent fee, income protection")
+  + '<label class="field"><span>HELP or other study loan?</span><select id="help"><option value="0">No</option><option value="1">Yes</option></select></label></div>')}
+<h2>What changes between the two years</h2>
+<div class="tablewrap"><table class="result"><thead><tr><th></th><th>2025-26 return</th><th>{RATES["year"]} return</th></tr></thead><tbody>
+<tr><th>Tax on $18,201 to $45,000 (residents)</th><td>{PY["resident"][1][1] * 100:.0f}%</td><td>{RATES["resident"][1][1] * 100:.0f}%</td></tr>
+<tr><th>Standard deduction for work expenses</th><td>None: claim actual expenses with records</td><td>Up to ${RATES["standard_deduction"]:,}, no receipts needed</td></tr>
+<tr><th>No Medicare levy at or below</th><td>${PY["medicare"]["low"]:,}</td><td>${RATES["medicare"]["low"]:,} (2026-27 figure not yet published)</td></tr>
+<tr><th>HELP repayments start above</th><td>${PY["help"]["threshold"]:,}</td><td>${RATES["help"]["threshold"]:,}</td></tr>
+<tr><th>Low income tax offset</th><td colspan="2">Up to ${RATES["lito"]["max"]}, phasing out by ${RATES["lito"]["zero_at"]:,}</td></tr>
+</tbody></table></div>
+<h2>Good to know</h2>
+<ul><li><strong>The $1,000 standard deduction:</strong> the ATO says the standard deduction for work-related expenses of up to ${RATES["standard_deduction"]:,} (also called the $1,000 instant tax deduction) does not apply to 2025-26 returns and first applies in the 2026-27 return you lodge from July 2027. We use it when it is more than the work expenses you type in. Check the ATO for who can use it.</li>
+<li><strong>Work expenses:</strong> you must have spent the money yourself and not been reimbursed, it must relate directly to earning your income, and you need a record to prove it.</li>
+<li><strong>Why people get a bill:</strong> two jobs both claiming the tax-free threshold, side income with no tax taken out, or a HELP debt you didn't tell your employer about.</li>
+<li><strong>Not included:</strong> private health insurance rebate and Medicare levy surcharge, family and spouse thresholds, capital gains, rental income or losses, reportable fringe benefits and super for HELP, the seniors offset, and part-year residency.</li></ul>
+<p class="small muted">General information, not tax advice. Your actual result comes from the ATO when you lodge. Lodge free through myTax in myGov, or use a registered tax agent.</p>
+{sources(RATES["refund_sources"])}""",
         "pay-converter": f"""<h1>Pay converter: hourly to yearly and back</h1>
 <p class="lead">Convert any pay amount between hourly, daily, weekly, fortnightly, monthly and yearly, before tax.</p>
 {tool_box("convert", '<div class="row">' + field("amount", "Pay ($)", f"{nmw:.2f}") + '<label class="field"><span>per</span><select id="per"><option value="hour">hour</option><option value="day">day</option><option value="week">week</option><option value="fortnight">fortnight</option><option value="month">month</option><option value="year">year</option></select></label>' + field("hours", "Hours a week", 38) + field("days", "Days a week", 5) + '</div>')}
