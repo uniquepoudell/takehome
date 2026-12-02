@@ -99,7 +99,7 @@ def page(path: str, title: str, desc: str, body: str, up: str, jsonld: dict | No
   <p>Estimates for the {RATES["year"]} income year ({RATES["year_long"]}) using ATO rates checked {RATES["checked"]}. This is general information, not tax advice: your payslip withholding and final tax return can differ. <a href="{up}how-it-works.html">How we calculate</a> · <a href="{up}about.html">About and privacy</a></p>
   <p>Sister site: <a href="{esc(CFG["gorkhapay_url"])}">GorkhaPay</a>, compare money transfers to Nepal. Updated {date.today().isoformat()}.</p>
 </footer>
-<script>window.RATES={json.dumps({k: v for k, v in RATES.items() if not k.startswith("_") and k != "sources"})};</script>
+<script>window.RATES={json.dumps({k: v for k, v in RATES.items() if not k.startswith("_") and k not in ("sources", "refund_sources")})};</script>
 <script>window.WORK={json.dumps({k: v for k, v in tools.WORK.items() if not k.startswith("_")})};</script>
 <script src="{up}static/calc.js"></script>
 <script src="{up}static/tools.js"></script>
@@ -321,6 +321,7 @@ def index_page() -> str:
   <a class="card" href="pay-rates/index.html"><strong>Minimum wage and award rates</strong><span>${tools.MW["hourly"]:.2f} an hour from {tools.MW["from"]}, plus your award's rates.</span><em>Check your pay →</em></a>
   <a class="card" href="tools/payslip-checker.html"><strong>Payslip checker</strong><span>Am I being underpaid? Compare your payslip with your award.</span><em>Check →</em></a>
   <a class="card" href="tools/penalty-rates.html"><strong>Penalty rates and overtime</strong><span>Weekend, public holiday and overtime pay for a shift.</span><em>Calculate →</em></a>
+  <a class="card" href="tools/tax-refund.html"><strong>Tax refund estimator</strong><span>Refund or bill for 2025-26 and 2026-27, with the new $1,000 standard deduction.</span><em>Estimate →</em></a>
   <a class="card" href="tools/super-calculator.html"><strong>Super and salary sacrifice</strong><span>Your super at retirement, the {RATES["year"]} cap, and what sacrificing costs you.</span><em>Calculate →</em></a>
   <a class="card" href="tools/salary-packaging.html"><strong>Salary packaging</strong><span>Nurses, paramedics and charity workers: see your extra take-home.</span><em>Calculate →</em></a>
   <a class="card" href="tools/casual-vs-permanent.html"><strong>Casual vs permanent</strong><span>Is the 25% loading worth giving up paid leave?</span><em>Compare →</em></a>

@@ -1,5 +1,5 @@
 {
-  "_help": "Tax figures for one Australian income year. Check every July against the ATO pages in 'sources' and update. static/calc.js reads the same file (embedded by build.py), so the page calculator and the static salary pages always agree.",
+  "_help": "Tax figures for one Australian income year. Check every July against the ATO pages in 'sources' and update. static/calc.js reads the same file (embedded by build.py), so the page calculator and the static salary pages always agree. prior_years holds last income year (people lodge that return now) for the tax refund estimator: roll it forward each July.",
   "year": "2026-27",
   "year_long": "1 July 2026 to 30 June 2027",
   "checked": "2026-11-26",
@@ -11,6 +11,28 @@
   "help": {"threshold": 69528, "band2": 129717, "band2_base": 9028, "top": 186051, "rate1": 0.15, "rate2": 0.17, "top_rate": 0.10},
   "super_rate": 0.12,
   "super_caps": {"concessional": 32500, "non_concessional": 130000, "carry_forward_tsb": 500000, "contributions_tax": 0.15, "div293_threshold": 250000, "div293_rate": 0.15, "_note": "2026-27 caps from ATO contributions caps page (updated 11 Sep 2026). Concessional cap is indexed to AWOTE in $2,500 steps; recheck each July."},
+  "standard_deduction": 1000,
+  "_standard_deduction_note": "Standard deduction for work-related expenses of up to $1,000 first applies in 2026-27 returns (ATO myTax 2026 claiming deductions; Treasury Laws Amendment (Tax Reform No. 1) Act 2026). Checked 2026-12-02.",
+  "prior_years": {
+    "2025-26": {
+      "year_long": "1 July 2025 to 30 June 2026",
+      "resident": [[18200, 0], [45000, 0.16], [135000, 0.30], [190000, 0.37], [null, 0.45]],
+      "whm": [[45000, 0.15], [135000, 0.30], [190000, 0.37], [null, 0.45]],
+      "foreign": [[135000, 0.30], [190000, 0.37], [null, 0.45]],
+      "lito": {"max": 700, "full_to": 37500, "mid_to": 45000, "mid_value": 325, "zero_at": 66667},
+      "medicare": {"rate": 0.02, "low": 28011, "high": 35013},
+      "help": {"threshold": 67000, "band2": 125000, "band2_base": 8700, "top": 179286, "rate1": 0.15, "rate2": 0.17, "top_rate": 0.10},
+      "standard_deduction": 0
+    }
+  },
+  "refund_sources": [
+    ["ATO: resident tax rates 2025-26 and 2026-27", "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents"],
+    ["ATO: working holiday maker tax rates", "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-working-holiday-makers"],
+    ["ATO: Medicare levy reduction for low-income earners", "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-for-low-income-earners"],
+    ["ATO: study and training loan repayment thresholds", "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-rates-and-repayment-thresholds"],
+    ["ATO: myTax 2026 claiming deductions (standard deduction starts 2026-27)", "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/mytax-instructions/2026/deductions/claiming-deductions"],
+    ["ATO: latest news on tax law ($1,000 instant tax deduction)", "https://www.ato.gov.au/about-ato/new-legislation/latest-news-on-tax-law-and-policy"]
+  ],
   "sources": [
     ["ATO: new tax cuts (15% rate from 1 July 2026)", "https://www.ato.gov.au/about-ato/new-legislation/in-detail/individuals/personal-income-tax-new-tax-cuts-for-every-australian-taxpayer"],
     ["ATO: working holiday maker tax rates", "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-working-holiday-makers"],

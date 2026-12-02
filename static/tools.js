@@ -143,6 +143,32 @@
       }
       return out;
     },
+    refund: function (f) {
+      var yr = $(f, "year"), Y = yr === R.year ? R : Object.assign({}, R, R.prior_years[yr]);
+      var kind = $(f, "kind"), help = $(f, "help") === "1";
+      var income = Math.max(0, n(f, "gross")) + Math.max(0, n(f, "other")), withheld = n(f, "withheld");
+      var work = Math.max(0, n(f, "work")), otherDed = Math.max(0, n(f, "deductions"));
+      var std = Math.min(Y.standard_deduction || 0, income), useStd = std > work, wd = Math.max(work, std);
+      var taxable = Math.max(0, income - wd - otherDed);
+      var c = P.calculate(Y, taxable, kind, help), owed = c.total_tax, diff = withheld - owed;
+      var out = big(diff >= 0 ? fmt0.format(diff) + " refund" : fmt0.format(-diff) + " to pay",
+        diff >= 0 ? "estimated money back for " + yr : "estimated tax bill for " + yr + " (more tax owed than was withheld)");
+      var rows = [["Income", fmt0.format(income)], [useStd ? "Standard deduction for work expenses" : "Work-related deductions", "−" + fmt0.format(wd)]];
+      if (otherDed) rows.push(["Other deductions", "−" + fmt0.format(otherDed)]);
+      rows.push(["Taxable income", fmt0.format(taxable)], ["Income tax (after offsets)", fmt0.format(c.income_tax)]);
+      if (kind === "resident") rows.push(["Medicare levy", fmt0.format(c.medicare)]);
+      if (help) rows.push(["Study loan (HELP) repayment", fmt0.format(c.help)]);
+      rows.push(["Total tax for the year", fmt0.format(owed)], ["Tax withheld by employers", fmt0.format(withheld)]);
+      out += table(rows, [yr + " estimate", ""]);
+      var notes = [];
+      if (useStd) notes.push("Your itemised work expenses (" + fmt0.format(work) + ") are less than the " + fmt0.format(Y.standard_deduction) + " standard deduction, so we used the standard deduction. It first applies in 2026-27 returns.");
+      if (yr !== R.year && work > 300) notes.push("For " + yr + " you need written evidence (receipts) when your work expenses total more than $300.");
+      if (help && c.help) notes.push("HELP repayments go to your study loan, not to the ATO as tax, but they come out of your refund.");
+      if (kind !== "resident") notes.push(kind === "whm" ? "Working holiday makers pay 15% from the first dollar up to $45,000, with no tax-free threshold and no Medicare levy." : "Foreign residents pay no Medicare levy and have no tax-free threshold.");
+      if (taxable > 0 && kind === "resident" && c.medicare && taxable < Y.medicare.high) notes.push("Your Medicare levy is reduced because your income is under " + fmt0.format(Y.medicare.high) + ".");
+      if (notes.length) out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+      return out;
+    },
     convert: function (f) {
       var amt = n(f, "amount"), per = $(f, "per"), hrs = n(f, "hours") || 38, days = n(f, "days") || 5;
       var yearly = amt * { hour: hrs * 52, day: days * 52, week: 52, fortnight: 26, month: 12, year: 1 }[per];
