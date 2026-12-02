@@ -10,6 +10,7 @@ HERE = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(HERE))
 from tax import calculate, help_repayment  # noqa: E402
 import build  # noqa: E402
+import tax  # noqa: E402
 
 
 def close(a, b, tol=1.0):
@@ -295,6 +296,56 @@ console.log("|||" + out.innerHTML);
         # taxable 85k -> 80k at 30% marginal + 2% Medicare: take-home falls by 5,000 x 0.32 = 3,400
         assert "costs you $3,400" in o, o
         assert "Division 293" not in o
+
+
+
+
+def test_refund_py():
+    # 2025-26 resident $85k: 4,288 + 30% x 40,000 = 16,288; Medicare 1,700; withheld 17,000 -> 988 to pay
+    r = tax.refund("2025-26", "resident", 85000, 17000)
+    assert r["income_tax"] == 16288 and r["medicare"] == 1700 and r["refund"] == -988, r
+    # 2026-27: $300 receipts lose to the $1,000 standard deduction; 84,000 -> 4,020 + 30% x 39,000 = 15,720
+    r = tax.refund("2026-27", "resident", 85000, 17000, work_expenses=300)
+    assert r["used_standard"] and r["taxable"] == 84000 and r["income_tax"] == 15720, r
+    # no standard deduction in 2025-26
+    assert not tax.refund("2025-26", "resident", 85000, 0, work_expenses=300)["used_standard"]
+    # 2025-26 HELP is marginal: 15% of income over $67,000
+    assert tax.refund("2025-26", "resident", 77000, 0, has_help=True)["help"] == 1500
+    # WHM: 15% from the first dollar
+    assert tax.refund("2025-26", "whm", 20000, 3500)["refund"] == 500
+
+
+def test_refund_page_and_js():
+    if not shutil.which("node"):
+        print("skip test_refund_page_and_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+window.RATES = JSON.parse(process.argv[2]); window.PayCalc = require(process.argv[3]);
+var vals = JSON.parse(process.argv[5]);
+var out = {};
+var form = {getAttribute: function () { return "refund"; }, addEventListener: function () {},
+  querySelector: function (s) { if (s === ".tool-out") return out; return {value: vals[s.slice(1)]}; }};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[4]);
+console.log(out.innerHTML);
+"""
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "tax-refund.html").read_text()
+        assert 'data-tool="refund"' in html and "claiming-deductions" in html and "medicare-levy-reduction" in html
+        assert '<option value="2025-26">' in html and "$1,000" in html
+        assert "tools/tax-refund.html" in (Path(d) / "pay" / "index.html").read_text()
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        f = Path(d) / "t.js"; f.write_text(js)
+        for year, kind, gross, wh, work, help_ in [("2025-26", "resident", 85000, 17000, 0, 0), ("2026-27", "resident", 85000, 17000, 300, 0),
+                                                    ("2025-26", "resident", 150000, 42000, 2500, 1), ("2026-27", "whm", 30000, 5000, 0, 0),
+                                                    ("2025-26", "resident", 30000, 1500, 0, 0)]:
+            vals = {"year": year, "kind": kind, "gross": str(gross), "withheld": str(wh), "other": "0", "work": str(work), "deductions": "0", "help": str(help_)}
+            res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "calc.js"), str(HERE / "static" / "tools.js"), json.dumps(vals)], capture_output=True, text=True)
+            assert res.returncode == 0, res.stderr
+            r = tax.refund(year, kind, gross, wh, work_expenses=work, has_help=bool(help_))
+            want = f"${abs(r['refund']):,.0f} " + ("refund" if r["refund"] >= 0 else "to pay")
+            assert want in res.stdout, (year, kind, want, res.stdout[:300])
 
 
 if __name__ == "__main__":
