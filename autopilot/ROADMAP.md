@@ -3,7 +3,7 @@
 - [ ] Payslip checker v2: fill evening/night and overtime rates from award tables, Sunday by level for Fast food, casual columns for Restaurants, junior/apprentice base rate by age
 - [ ] Junior rates on the hub for job-specific tables (childcare L1-2, health support services, trolley collectors, storage % of grade 1)
 - [ ] SCHADS, Nurses, Aged care, Childcare: clearer labels for pay point tables, then turn on their level pages (remove from LEVEL_SKIP in awards.py)
-- [ ] Super: low income super tax offset (LISTO) and government co-contribution in the super calculator; personal deductible contributions
+- [ ] Super: personal deductible contributions (notice of intent) in the super calculator; index co-contribution thresholds in the projection
 - [ ] Tax refund v2: private health insurance rebate and Medicare levy surcharge, spouse/family Medicare thresholds, reportable fringe benefits and super for HELP
 - [ ] Novated lease calculator (EV FBT exemption)
 - [ ] Pay rise calculator and "pay increase from 1 July" pages per award
@@ -17,6 +17,7 @@
 - [ ] Email "pay rate change" alerts (needs owner to pick a newsletter tool)
 
 ## Done
+- 2026-12-03: super calculator v2: low income super tax offset (LISTO) and government co-contribution (2026-27 thresholds $49,293/$64,293 in rates.json `govt_super`, roll forward each July), personal after-tax contributions, temporary visa rule, "put in $X to get $Y" nudge, non-concessional cap check; included in the retirement projection
 - 2026-12-02: tax refund estimator (/tools/tax-refund.html): 2025-26 and 2026-27 income years (2025-26 figures in rates.json `prior_years`, roll forward each July), resident/WHM/foreign, deductions, HELP, $1,000 standard deduction from 2026-27 (used when it beats itemised work expenses); linked from home and tools index
 - 2026-12-01: super and salary sacrifice calculator (/tools/super-calculator.html): employer SG, 15% contributions tax, Division 293, 2026-27 concessional cap ($32,500) check with carry-forward note, take-home cost of salary sacrifice, balance projection at retirement (nominal and today's dollars); caps in rates.json `super_caps`
 - 2026-11-30: payslip checker (/tools/payslip-checker.html): pick award and level, enter hours, gross, tax and super; compares with award minimum (weekend and public holiday rates read from award tables for 7 awards), estimated tax withheld and 12% super on ordinary time earnings; linked from every award page, tools index and home

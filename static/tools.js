@@ -110,15 +110,25 @@
     super: function (f) {
       var C = R.super_caps, sal = n(f, "salary"), sac = Math.min(Math.max(0, n(f, "sacrifice")), sal), help = $(f, "help") === "1";
       var bal0 = n(f, "balance"), age = n(f, "age"), retire = n(f, "retire"), ret = n(f, "ret") / 100, wage = n(f, "wage") / 100, infl = n(f, "infl") / 100;
-      function year(s, x) {
+      var G = R.govt_super, ncc = Math.max(0, n(f, "personal")), temp = $(f, "tempvisa") === "1";
+      // Co-contribution: full amount up to the lower threshold, tapering to nil at the higher one.
+      function coconMax(s) { return s <= G.cocon_lower ? G.cocon_max : Math.max(0, G.cocon_max * (G.cocon_higher - s) / (G.cocon_higher - G.cocon_lower)); }
+      function year(s, x, a) {
         var sg = s * R.super_rate, cc = sg + x, tax = cc * C.contributions_tax;
         var d293 = 0, base = s - x + cc;
         if (base > C.div293_threshold) d293 = Math.min(cc, base - C.div293_threshold) * C.div293_rate;
-        return { sg: sg, cc: cc, tax: tax, d293: d293, net: cc - tax - d293 };
+        // Salary sacrifice counts in both income tests (reportable employer super), so test on gross salary s.
+        var listo = !temp && s <= G.listo_income && cc > 0 ? Math.min(G.listo_max, Math.max(G.listo_min, cc * G.listo_rate)) : 0;
+        var cocon = 0;
+        if (!temp && ncc > 0 && (a === undefined ? age : a) < G.cocon_age) {
+          cocon = Math.min(ncc * G.cocon_rate, coconMax(s));
+          if (cocon > 0 && cocon < G.cocon_min) cocon = G.cocon_min;
+        }
+        return { sg: sg, cc: cc, tax: tax, d293: d293, listo: listo, cocon: cocon, net: cc - tax - d293 + listo + ncc + cocon };
       }
       function project(x) {
         var b = bal0, yrs = Math.max(0, Math.round(retire - age));
-        for (var y = 0; y < yrs; y++) b = b * (1 + ret) + year(sal * Math.pow(1 + wage, y), x).net;
+        for (var y = 0; y < yrs; y++) b = b * (1 + ret) + year(sal * Math.pow(1 + wage, y), x, age + y).net;
         return { bal: b, yrs: yrs, today: b / Math.pow(1 + infl, yrs) };
       }
       var now = year(sal, sac), p = project(sac), p0 = project(0);
@@ -129,8 +139,21 @@
       var rows = [["Employer super (" + Math.round(R.super_rate * 100) + "%)", fmt0.format(now.sg)], ["Salary sacrifice", fmt0.format(sac)],
         ["Contributions tax (" + Math.round(C.contributions_tax * 100) + "%)", "−" + fmt0.format(now.tax)]];
       if (now.d293) rows.push(["Division 293 tax", "−" + fmt0.format(now.d293)]);
+      if (now.listo) rows.push(["Low income super tax offset (LISTO)", "+" + fmt0.format(now.listo)]);
+      if (ncc) rows.push(["Personal after-tax contributions", fmt0.format(ncc)]);
+      if (now.cocon) rows.push(["Government co-contribution", "+" + fmt0.format(now.cocon)]);
       rows.push(["Into your super this year", fmt0.format(now.net)]);
       out += table(rows, ["This year", ""]);
+      var gov = [], cm = coconMax(sal);
+      if (temp) {
+        if (sal <= G.listo_income || (ncc && sal < G.cocon_higher)) gov.push("Holding a temporary visa at any time in the year rules out the low income super tax offset and the government co-contribution (New Zealand citizens are not affected).");
+      } else {
+        if (now.listo) gov.push("Because your income is " + fmt0.format(G.listo_income) + " or less, the ATO should pay about " + fmt0.format(now.listo) + " back into your super as the low income super tax offset.");
+        if (now.cocon) gov.push("Your " + fmt0.format(ncc) + " after-tax contribution should earn a government co-contribution of about " + fmt0.format(now.cocon) + (now.cocon + 0.5 < cm ? "" : " (the most you can get at this income)") + ", if you lodge a tax return and meet the other conditions.");
+        else if (!ncc && cm > 0 && age < G.cocon_age) gov.push("At this income you could get a government co-contribution of up to " + fmt0.format(cm) + " by putting " + fmt0.format(Math.ceil(cm / G.cocon_rate)) + " into super after tax (and not claiming a deduction for it).");
+      }
+      if (ncc > C.non_concessional) gov.push("<strong>" + fmt0.format(ncc) + " is over the " + fmt0.format(C.non_concessional) + " non-concessional cap.</strong>");
+      if (gov.length) out += '<ul class="small">' + gov.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
       var over = now.cc - C.concessional;
       out += '<p class="small">' + (over > 0
         ? "<strong>Concessional contributions of " + fmt0.format(now.cc) + " are " + fmt0.format(over) + " over the " + fmt0.format(C.concessional) + " cap.</strong> The excess is taxed at your marginal rate less a 15% offset, unless you can use unused cap amounts from earlier years (total super balance under " + fmt0.format(C.carry_forward_tsb) + ")."
