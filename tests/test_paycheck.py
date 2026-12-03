@@ -258,6 +258,8 @@ def test_super_page():
         build.build(Path(d) / "pay")
         html = (Path(d) / "pay" / "tools" / "super-calculator.html").read_text()
         assert "$32,500" in html and "contributions-caps" in html and "division-293" in html
+        assert "low-income-super-tax-offset" in html and "government-contributions" in html and "$49,293" in html and "$64,293" in html
+        assert 'id="personal"' in html and 'id="tempvisa"' in html
         assert 'data-tool="super"' in html
         assert "tools/super-calculator.html" in (Path(d) / "pay" / "index.html").read_text()
         assert "super-calculator.html" in (Path(d) / "pay" / "tools" / "index.html").read_text()
@@ -279,6 +281,14 @@ require(process.argv[4]);
 console.log(out.innerHTML);
 vals.salary = "260000"; vals.sacrifice = "0"; form.cb();
 console.log("|||" + out.innerHTML);
+vals.salary = "30000"; vals.personal = "1000"; vals.balance = "0"; form.cb();
+console.log("|||" + out.innerHTML);
+vals.tempvisa = "1"; form.cb();
+console.log("|||" + out.innerHTML);
+vals.tempvisa = "0"; vals.salary = "56793"; form.cb();
+console.log("|||" + out.innerHTML);
+vals.salary = "55000"; vals.personal = "0"; form.cb();
+console.log("|||" + out.innerHTML);
 """
     with tempfile.TemporaryDirectory() as d:
         build.build(Path(d) / "pay")
@@ -287,7 +297,7 @@ console.log("|||" + out.innerHTML);
         f = Path(d) / "t.js"; f.write_text(js)
         res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "calc.js"), str(HERE / "static" / "tools.js")], capture_output=True, text=True)
         assert res.returncode == 0, res.stderr
-        o, hi = res.stdout.split("|||")
+        o, hi, low, tmp, mid, nudge = res.stdout.split("|||")
         # $260k: SG 31,200; Div 293 income 291,200 is 41,200 over $250k -> 15% of lesser (31,200) = 4,680
         assert "Division 293 tax" in hi and "$4,680" in hi, hi
         # SG 10,200 + 5,000 = 15,200 concessional; 15% tax 2,280; net 12,920; 40,000 + 12,920 = 52,920
@@ -296,6 +306,16 @@ console.log("|||" + out.innerHTML);
         # taxable 85k -> 80k at 30% marginal + 2% Medicare: take-home falls by 5,000 x 0.32 = 3,400
         assert "costs you $3,400" in o, o
         assert "Division 293" not in o
+        assert "LISTO" not in o and "co-contribution of up to" not in o
+        # $30k, $1k after tax: SG 3,600, tax 540, LISTO 15% x 3,600 = 540 -> capped 500; co-contribution 50% x 1,000 = 500
+        # into super 3,600 - 540 + 500 + 1,000 + 500 = 5,060
+        assert "LISTO" in low and "+$500" in low and "Government co-contribution" in low and "$5,060 at age 31" in low, low
+        # temporary visa: no LISTO, no co-contribution: 3,060 + 1,000 = 4,060
+        assert "$4,060 at age 31" in tmp and "temporary visa" in tmp and "Government co-contribution" not in tmp, tmp
+        # $56,793 is $7,500 over the $49,293 lower threshold: half of $500 -> $250
+        assert "co-contribution of about $250" in mid and "LISTO" not in mid, mid
+        # $55,000: 500 x (64,293 - 55,000) / 15,000 = 309.77 -> up to $310 for $620
+        assert "co-contribution of up to $310 by putting $620" in nudge, nudge
 
 
 

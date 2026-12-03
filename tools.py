@@ -11,6 +11,7 @@ WORK = json.loads((HERE / "work.json").read_text(encoding="utf-8"))
 MW = WORK["minimum_wage"]
 RATES = json.loads((HERE / "rates.json").read_text(encoding="utf-8"))
 SC = RATES["super_caps"]
+GS = RATES["govt_super"]
 PY = RATES["prior_years"]["2025-26"]
 
 
@@ -38,7 +39,7 @@ TOOLS = [
     ("leave", "Annual leave and sick leave calculator", "How much annual leave and personal (sick) leave you build up, and what leave loading adds."),
     ("notice-redundancy", "Notice period and redundancy pay calculator", "Minimum notice and redundancy pay under the National Employment Standards, by years of service."),
     ("salary-packaging", "Salary packaging calculator (hospitals and charities)", "How much more you take home by salary packaging at a hospital, ambulance service or charity."),
-    ("super-calculator", "Super and salary sacrifice calculator", "Project your super to retirement, check the concessional cap and see what salary sacrifice costs in take-home pay."),
+    ("super-calculator", "Super, salary sacrifice and co-contribution calculator", "Project your super to retirement, check the concessional cap, see what salary sacrifice costs, and check LISTO and the government co-contribution."),
     ("tax-refund", "Tax refund estimator (2025-26 and 2026-27)", "Estimate your tax refund or tax bill: tax on your taxable income vs tax withheld, with deductions, HELP and the new $1,000 standard deduction."),
     ("pay-converter", "Hourly, weekly, fortnightly and yearly pay converter", "Convert an hourly rate to weekly, fortnightly, monthly and yearly pay, and back."),
 ]
@@ -86,9 +87,9 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <li>Meal entertainment and holiday accommodation can be packaged on top, up to a separate ${WORK["salary_packaging"]["meal_entertainment_grossed"]:,} grossed-up cap.</li>
 <li>The packaged amount appears on your income statement as a reportable fringe benefit. It doesn't change your income tax, but it counts for HELP repayments, some government payments and the Medicare levy surcharge.</li></ul>
 {sources(WORK["salary_packaging"]["sources"])}""",
-        "super-calculator": f"""<h1>Super and salary sacrifice calculator ({RATES["year"]})</h1>
-<p class="lead">See how much super your employer pays, what salary sacrificing extra costs you in take-home pay, whether you stay under the {RATES["year"]} concessional cap of ${SC["concessional"]:,}, and roughly what your balance could be at retirement.</p>
-{tool_box("super", '<div class="row">' + field("salary", "Yearly salary before super ($)", 85000) + field("sacrifice", "Salary sacrifice ($/year)", 0, "Extra pre-tax contributions") + field("balance", "Super balance now ($)", 40000) + field("age", "Your age", 30) + field("retire", "Retirement age", 67) + field("ret", "Investment return after fees (%/yr)", 6, "Your assumption") + field("wage", "Pay rise a year (%)", 3) + field("infl", "Inflation (%/yr)", 2.5, "For today's dollars") + '<label class="field"><span>HELP debt?</span><select id="help"><option value="0">No</option><option value="1">Yes</option></select></label></div>')}
+        "super-calculator": f"""<h1>Super, salary sacrifice and co-contribution calculator ({RATES["year"]})</h1>
+<p class="lead">See how much super your employer pays, what salary sacrificing extra costs you in take-home pay, whether you stay under the {RATES["year"]} concessional cap of ${SC["concessional"]:,}, roughly what your balance could be at retirement, and whether you qualify for the low income super tax offset or the government co-contribution.</p>
+{tool_box("super", '<div class="row">' + field("salary", "Yearly salary before super ($)", 85000) + field("sacrifice", "Salary sacrifice ($/year)", 0, "Extra pre-tax contributions") + field("personal", "Personal after-tax contributions ($/year)", 0, "Not claimed as a tax deduction") + field("balance", "Super balance now ($)", 40000) + field("age", "Your age", 30) + field("retire", "Retirement age", 67) + field("ret", "Investment return after fees (%/yr)", 6, "Your assumption") + field("wage", "Pay rise a year (%)", 3) + field("infl", "Inflation (%/yr)", 2.5, "For today's dollars") + '<label class="field"><span>HELP debt?</span><select id="help"><option value="0">No</option><option value="1">Yes</option></select></label>' + '<label class="field"><span>Temporary visa this year?</span><select id="tempvisa"><option value="0">No (citizen, PR or NZ citizen)</option><option value="1">Yes (student, working holiday, 482 etc.)</option></select></label></div>')}
 <h2>The {RATES["year"]} rules in brief</h2>
 <ul><li>Your employer must pay super guarantee of {RATES["super_rate"] * 100:.0f}% of your ordinary time earnings, on top of your pay.</li>
 <li>Employer super, salary sacrifice and personal contributions you claim as a tax deduction are <strong>concessional contributions</strong>. Your fund takes {SC["contributions_tax"] * 100:.0f}% contributions tax from them, which is usually less than your marginal tax rate.</li>
@@ -96,8 +97,13 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <li>If your total super balance was under ${SC["carry_forward_tsb"]:,} on 30 June last year, you can use unused cap amounts from up to 5 previous years. The ATO shows yours in ATO online services.</li>
 <li>If your income plus concessional contributions is over ${SC["div293_threshold"]:,}, Division 293 tax adds another {SC["div293_rate"] * 100:.0f}% on the contributions above that line.</li>
 <li>The non-concessional (after-tax) cap is ${SC["non_concessional"]:,} a year.</li></ul>
+<h2 id="government-contributions">Free money from the government: LISTO and the co-contribution</h2>
+<ul><li><strong>Low income super tax offset (LISTO):</strong> if your adjusted taxable income is ${GS["listo_income"]:,} or less, the ATO pays {GS["listo_rate"] * 100:.0f}% of your concessional contributions back into your super, up to ${GS["listo_max"]} a year (minimum ${GS["listo_min"]}). It refunds the contributions tax your fund took. At least 10% of your income must come from work or a business.</li>
+<li><strong>Super co-contribution:</strong> if you make personal after-tax contributions and don't claim them as a deduction, the government adds {GS["cocon_rate"] * 100:.0f} cents for each dollar, up to ${GS["cocon_max"]}. You get the full ${GS["cocon_max"]} (for a ${GS["cocon_max"] / GS["cocon_rate"]:,.0f} contribution) if your total income is ${GS["cocon_lower"]:,} or less in {RATES["year"]}; it phases out to nothing at ${GS["cocon_higher"]:,}. You must be under {GS["cocon_age"]} at 30 June, lodge a tax return, earn at least 10% of your income from work or a business, and have a total super balance under the general transfer balance cap.</li>
+<li><strong>Temporary visa holders can't get either one.</strong> If you held a temporary visa at any time in the year (students, working holiday makers, sponsored workers), you aren't eligible. New Zealand citizens living in Australia are.</li>
+<li>You don't apply. The ATO works both out from your tax return and your fund's reports and pays them into your super, usually after you lodge. Your fund needs your tax file number.</li></ul>
 <p class="small muted">The projection is an illustration, not a forecast or financial advice: returns go up and down, fees and insurance vary by fund, and caps and super guarantee rules change. It assumes contributions go in at the end of each year, the cap stays at today's figure, and you work full time until retirement. Talk to your fund or a licensed adviser before making changes.</p>
-{sources([s for s in RATES["sources"] if "super" in s[1] or "contributions" in s[1] or "division-293" in s[1]])}""",
+{sources([s for s in RATES["sources"] if "super" in s[1] or "contributions" in s[1] or "division-293" in s[1] or "government-contributions" in s[1]])}""",
         "tax-refund": f"""<h1>Tax refund estimator: 2025-26 and 2026-27</h1>
 <p class="lead">Your employer takes tax out of each pay. At tax time the ATO works out the tax on your whole year's taxable income. If more was withheld than you owe, you get a refund; if less, you get a bill. Enter the figures from your income statement in myGov to see roughly which way it goes.</p>
 {tool_box("refund", '<div class="row"><label class="field"><span>Income year</span><select id="year">' + "".join(f'<option value="{y}">{y} ({esc(RATES["prior_years"][y]["year_long"])})</option>' for y in RATES["prior_years"]) + f'<option value="{RATES["year"]}">{RATES["year"]} ({esc(RATES["year_long"])})</option></select></label>'
