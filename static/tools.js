@@ -192,6 +192,32 @@
       if (notes.length) out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
       return out;
     },
+    student: function (f) {
+      var lim = (window.STUDENT_LIMIT || 48), rate = Math.max(0, n(f, "rate")), w1 = Math.max(0, n(f, "w1")), w2 = Math.max(0, n(f, "w2"));
+      var research = $(f, "course") === "research", kind = $(f, "kind") || "resident";
+      var sw = Math.min(52, Math.max(0, n(f, "studyweeks"))), bh = Math.max(0, n(f, "breakhrs")), bw = 52 - sw;
+      var fn = w1 + w2, over = !research && fn > lim;
+      var termWeekly = fn / 2, termPay = termWeekly * rate * sw, breakPay = bh * rate * bw, gross = termPay + breakPay;
+      var c = P.calculate(R, gross, kind, false);
+      var out = research ? big(fn + " hrs", "this fortnight: no hours limit for a master's by research or doctorate once your course has started")
+        : big(fn + " of " + lim + " hrs", over ? "this fortnight is " + (fn - lim) + " hours over the student visa limit" : "this fortnight is within the limit (" + (lim - fn) + " hours spare)");
+      if (over) out = out.replace('class="headline"', 'class="headline warn"');
+      out += table([["Fortnight pay (before tax)", fmt.format(fn * rate)],
+        ["Term weeks: " + sw + " × " + termWeekly.toFixed(1) + " hrs", fmt0.format(termPay)],
+        ["Break weeks: " + bw + " × " + bh + " hrs", fmt0.format(breakPay)],
+        ["Pay for the year (before tax)", fmt0.format(gross)],
+        ["Tax" + (kind === "resident" ? " and Medicare levy" : ""), "−" + fmt0.format(c.total_tax)],
+        ["Take-home for the year", fmt0.format(c.net)],
+        ["Average take-home a week", fmt.format(c.net / 52)],
+        ["Super your employer adds", fmt0.format(c.super)]], ["Your year", ""]);
+      var notes = [];
+      if (over) notes.push("To stay within " + lim + " hours, keep the two weeks to " + lim + " hours combined, for example " + lim / 2 + " + " + lim / 2 + ".");
+      if (!research && !over) notes.push("At the limit you could earn about " + fmt.format(lim * rate) + " a fortnight before tax at this rate.");
+      if (rate && window.NMW_CASUAL && rate < window.NMW_CASUAL) notes.push("This is below the adult casual minimum wage (" + fmt.format(window.NMW_CASUAL) + " an hour). Juniors, apprentices and permanent staff can have lower rates; check your award.");
+      if (kind === "resident" && gross <= R.resident[0][0]) notes.push("Under the tax-free threshold: if tax was taken out, you should get it back when you lodge a tax return.");
+      if (notes.length) out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+      return out;
+    },
     convert: function (f) {
       var amt = n(f, "amount"), per = $(f, "per"), hrs = n(f, "hours") || 38, days = n(f, "days") || 5;
       var yearly = amt * { hour: hrs * 52, day: days * 52, week: 52, fortnight: 26, month: 12, year: 1 }[per];

@@ -13,6 +13,7 @@ RATES = json.loads((HERE / "rates.json").read_text(encoding="utf-8"))
 SC = RATES["super_caps"]
 GS = RATES["govt_super"]
 PY = RATES["prior_years"]["2025-26"]
+SW = WORK["student_work"]
 
 
 def money2(v: float) -> str:
@@ -41,6 +42,7 @@ TOOLS = [
     ("salary-packaging", "Salary packaging calculator (hospitals and charities)", "How much more you take home by salary packaging at a hospital, ambulance service or charity."),
     ("super-calculator", "Super, salary sacrifice and co-contribution calculator", "Project your super to retirement, check the concessional cap, see what salary sacrifice costs, and check LISTO and the government co-contribution."),
     ("tax-refund", "Tax refund estimator (2025-26 and 2026-27)", "Estimate your tax refund or tax bill: tax on your taxable income vs tax withheld, with deductions, HELP and the new $1,000 standard deduction."),
+    ("student-work-hours", "Student visa work hours and pay planner (48 hours a fortnight)", "Check your roster against the 48-hours-a-fortnight student visa limit and see what you earn and take home in a year, with unlimited hours in course breaks."),
     ("pay-converter", "Hourly, weekly, fortnightly and yearly pay converter", "Convert an hourly rate to weekly, fortnightly, monthly and yearly pay, and back."),
 ]
 
@@ -126,6 +128,23 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <li><strong>Not included:</strong> private health insurance rebate and Medicare levy surcharge, family and spouse thresholds, capital gains, rental income or losses, reportable fringe benefits and super for HELP, the seniors offset, and part-year residency.</li></ul>
 <p class="small muted">General information, not tax advice. Your actual result comes from the ATO when you lodge. Lodge free through myTax in myGov, or use a registered tax agent.</p>
 {sources(RATES["refund_sources"])}""",
+        "student-work-hours": f"""<h1>Student visa work hours and pay planner</h1>
+<p class="lead">On a student visa (subclass 500) you can work up to {SW["limit_fortnight"]} hours a fortnight while your course is in session, and unlimited hours in scheduled course breaks. Enter your roster to check it against the limit and see what a year of part-time work pays after tax.</p>
+<script>window.STUDENT_LIMIT={SW["limit_fortnight"]};window.NMW_CASUAL={MW["casual_hourly"]};</script>
+{tool_box("student", '<div class="row">' + field("rate", "Hourly pay ($)", f"{MW['casual_hourly']:.2f}", "Adult casual minimum wage shown; use your award rate") + field("w1", "Hours in week 1 of a fortnight", 22) + field("w2", "Hours in week 2", 24)
+  + '<label class="field"><span>Course</span><select id="course"><option value="cw">Coursework (bachelor, diploma, ELICOS, master&#39;s by coursework)</option><option value="research">Master&#39;s by research or doctorate (course started)</option></select></label>'
+  + field("studyweeks", "Weeks your course is in session a year", 40, "Include exam weeks") + field("breakhrs", "Hours a week in course breaks", 38, "No limit in scheduled breaks")
+  + '<label class="field"><span>Residency for tax</span><select id="kind"><option value="resident">Resident (studying 6+ months, usual for students)</option><option value="foreign">Foreign resident</option></select></label></div>')}
+<h2>The work rules in plain words</h2>
+<ul><li><strong>During your course:</strong> up to {SW["limit_fortnight"]} hours per fortnight during study terms and semesters, including exam periods, while your course is in session.</li>
+<li><strong>Unlimited hours:</strong> during scheduled course breaks; after you finish the course on your CoE while your visa is still valid; if your course is deferred or suspended under the National Code; and from the start of a master's by research or doctorate.</li>
+<li><strong>Watch out:</strong> a term break still counts toward the {SW["limit_fortnight"]}-hour limit if you are taking another course in it that counts toward your main course (unless it is a mandatory requirement listed on CRICOS).</li>
+<li><strong>Every job counts:</strong> add up hours from all your jobs. Keep every two-week stretch at or under {SW["limit_fortnight"]} hours to stay safe, and check your exact visa conditions in VEVO.</li>
+<li><strong>Your pay rights are the same as everyone's:</strong> at least the minimum wage or your award rate (adult casual minimum ${MW["casual_hourly"]:.2f} an hour from {MW["from"]}), penalty rates, and {RATES["super_rate"] * 100:.0f}% super, whatever your visa. Check a payslip with the <a href="payslip-checker.html">payslip checker</a>.</li></ul>
+<h2>Tax for students</h2>
+<p>If you study in Australia for more than six months, the ATO usually treats you as a resident for tax: the ${RATES["resident"][0][0]:,} tax-free threshold applies. Give your employer your tax file number and claim the tax-free threshold on one job only. Employers pay super on top; you can claim it back when you leave Australia. More in our <a href="{up}guides/student-visa-tax.html">international student tax guide</a>.</p>
+<p class="small muted">General information only, not immigration or tax advice. Visa rules change: we checked the official pages on {SW["checked"]}. Breaking a visa condition can lead to visa cancellation, so check your own conditions in VEVO or with Home Affairs, or ask a registered migration agent.</p>
+{sources(SW["sources"] + MW["sources"][:1])}""",
         "pay-converter": f"""<h1>Pay converter: hourly to yearly and back</h1>
 <p class="lead">Convert any pay amount between hourly, daily, weekly, fortnightly, monthly and yearly, before tax.</p>
 {tool_box("convert", '<div class="row">' + field("amount", "Pay ($)", f"{nmw:.2f}") + '<label class="field"><span>per</span><select id="per"><option value="hour">hour</option><option value="day">day</option><option value="week">week</option><option value="fortnight">fortnight</option><option value="month">month</option><option value="year">year</option></select></label>' + field("hours", "Hours a week", 38) + field("days", "Days a week", 5) + '</div>')}

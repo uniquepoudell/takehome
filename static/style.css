@@ -29,6 +29,8 @@ legend { font-weight:700; font-size:.9rem; margin-bottom:6px; padding:0; }
 .checks { margin: 6px 0 4px; font-size:.95rem; }
 .headline { margin:16px 0 10px; padding:14px 16px; border-radius:12px; background:var(--accent-soft); }
 .headline strong { display:block; font-size:2.2rem; line-height:1.1; color:var(--accent); }
+.headline.warn { background:#fdecea; } .headline.warn strong { color:#b3261e; }
+@media (prefers-color-scheme: dark) { .headline.warn { background:#3a1715; } .headline.warn strong { color:#ff8a80; } }
 .tablewrap { overflow-x:auto; -webkit-overflow-scrolling:touch; }
 table.result { width:100%; border-collapse:collapse; font-variant-numeric: tabular-nums; min-width: 420px; }
 .result th, .result td { padding:8px 10px; border-bottom:1px solid var(--line); text-align:right; white-space:nowrap; }

@@ -240,7 +240,7 @@ GUIDES = {
 <h2>What part-time work pays</h2>{student_examples}
 <h2>Things to check</h2>
 <ul><li>Give your employer your Tax File Number (TFN) and tick the tax-free threshold on one job only. Without a TFN they must withhold 47%.</li>
-<li>Student visa holders can usually work 48 hours a fortnight during study periods. Check your own visa conditions with Home Affairs.</li>
+<li>Student visa holders can usually work 48 hours a fortnight while their course is in session, and unlimited hours in scheduled breaks. Plan your roster with the <a href="../tools/student-work-hours.html">student work hours planner</a> and check your own visa conditions with Home Affairs.</li>
 <li>Your employer pays {super} super on top. You can claim it back through DASP when you leave Australia.</li></ul>
 <p class="small muted">Residency depends on your circumstances. Use the ATO residency tool if unsure: <a href="https://www.ato.gov.au/individuals-and-families/coming-to-australia-or-going-overseas/your-tax-residency">ATO: your tax residency</a>.</p>"""),
     "foreign-resident-tax": ("Foreign resident tax rates Australia 2026-27",
@@ -321,6 +321,7 @@ def index_page() -> str:
   <a class="card" href="pay-rates/index.html"><strong>Minimum wage and award rates</strong><span>${tools.MW["hourly"]:.2f} an hour from {tools.MW["from"]}, plus your award's rates.</span><em>Check your pay →</em></a>
   <a class="card" href="tools/payslip-checker.html"><strong>Payslip checker</strong><span>Am I being underpaid? Compare your payslip with your award.</span><em>Check →</em></a>
   <a class="card" href="tools/penalty-rates.html"><strong>Penalty rates and overtime</strong><span>Weekend, public holiday and overtime pay for a shift.</span><em>Calculate →</em></a>
+  <a class="card" href="tools/student-work-hours.html"><strong>Student visa work hours</strong><span>Check your roster against 48 hours a fortnight and see your yearly pay.</span><em>Plan →</em></a>
   <a class="card" href="tools/tax-refund.html"><strong>Tax refund estimator</strong><span>Refund or bill for 2025-26 and 2026-27, with the new $1,000 standard deduction.</span><em>Estimate →</em></a>
   <a class="card" href="tools/super-calculator.html"><strong>Super and salary sacrifice</strong><span>Your super at retirement, the {RATES["year"]} cap, and what sacrificing costs you.</span><em>Calculate →</em></a>
   <a class="card" href="tools/salary-packaging.html"><strong>Salary packaging</strong><span>Nurses, paramedics and charity workers: see your extra take-home.</span><em>Calculate →</em></a>

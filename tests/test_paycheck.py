@@ -368,6 +368,48 @@ console.log(out.innerHTML);
             assert want in res.stdout, (year, kind, want, res.stdout[:300])
 
 
+def test_student_hours_page_and_js():
+    if not shutil.which("node"):
+        print("skip test_student_hours_page_and_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+window.RATES = JSON.parse(process.argv[2]); window.PayCalc = require(process.argv[3]);
+window.STUDENT_LIMIT = 48; window.NMW_CASUAL = 33.05;
+var vals = JSON.parse(process.argv[5]);
+var out = {};
+var form = {getAttribute: function () { return "student"; }, addEventListener: function () {},
+  querySelector: function (s) { if (s === ".tool-out") return out; return {value: vals[s.slice(1)]}; }};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[4]);
+console.log(out.innerHTML);
+"""
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "student-work-hours.html").read_text()
+        assert 'data-tool="student"' in html and "studyaustralia.gov.au" in html and "immi.homeaffairs.gov.au" in html
+        assert "window.STUDENT_LIMIT=48" in html and "\\'" not in html
+        assert "tools/student-work-hours.html" in (Path(d) / "pay" / "index.html").read_text()
+        assert "student-work-hours.html" in (Path(d) / "pay" / "guides" / "student-visa-tax.html").read_text()
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        f = Path(d) / "t.js"; f.write_text(js)
+        def run(**v):
+            vals = {"rate": "30", "w1": "22", "w2": "24", "course": "cw", "studyweeks": "40", "breakhrs": "38", "kind": "resident"}
+            vals.update({k: str(x) for k, x in v.items()})
+            res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "calc.js"), str(HERE / "static" / "tools.js"), json.dumps(vals)], capture_output=True, text=True)
+            assert res.returncode == 0, res.stderr
+            return res.stdout
+        o = run()
+        gross = 23 * 30 * 40 + 38 * 30 * 12
+        assert "46 of 48 hrs" in o and "2 hours spare" in o and f"${gross:,}" in o, o[:400]
+        assert f"${calculate(gross, 'resident')['net']:,.0f}" in o
+        o = run(w1=30, w2=26)
+        assert "8 hours over" in o and "headline warn" in o
+        o = run(w1=30, w2=26, course="research")
+        assert "no hours limit" in o and "warn" not in o
+        o = run(rate=20, studyweeks=52, w1=10, w2=10)
+        assert "below the adult casual minimum" in o and "tax-free threshold" in o
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
