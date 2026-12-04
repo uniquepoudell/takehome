@@ -16,6 +16,16 @@
       ["Fair Work Commission: Annual Wage Review 2026 decision", "https://www.fwc.gov.au/documents/resources/annual-wage-review-2026-decision-announcement.pdf"]
     ]
   },
+  "student_work": {
+    "limit_fortnight": 48,
+    "checked": "4 December 2026",
+    "sources": [
+      ["Study Australia (Australian Government): Student visa (subclass 500), working while you study", "https://www.studyaustralia.gov.au/en/plan-your-move/your-guide-to-visas/student-visa-subclass-500"],
+      ["Home Affairs: Student visa (subclass 500)", "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/student-500"],
+      ["Home Affairs: check your visa conditions (VEVO)", "https://immi.homeaffairs.gov.au/visas/already-have-a-visa/check-visa-details-and-conditions"],
+      ["ATO: your tax residency", "https://www.ato.gov.au/individuals-and-families/coming-to-australia-or-going-overseas/your-tax-residency"]
+    ]
+  },
   "notice_weeks": [[1, 1], [3, 2], [5, 3], [null, 4]],
   "notice_over45_extra": 1,
   "redundancy_weeks": [[1, 0], [2, 4], [3, 6], [4, 7], [5, 8], [6, 10], [7, 11], [8, 13], [9, 14], [10, 16], [null, 12]],
