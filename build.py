@@ -23,6 +23,7 @@ sys.path.insert(0, str(HERE))
 from tax import KINDS, RATES, calculate  # noqa: E402
 import tools  # noqa: E402
 import awards  # noqa: E402
+import holidays  # noqa: E402
 
 CFG = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
 esc = html.escape
@@ -321,6 +322,7 @@ def index_page() -> str:
   <a class="card" href="pay-rates/index.html"><strong>Minimum wage and award rates</strong><span>${tools.MW["hourly"]:.2f} an hour from {tools.MW["from"]}, plus your award's rates.</span><em>Check your pay →</em></a>
   <a class="card" href="tools/payslip-checker.html"><strong>Payslip checker</strong><span>Am I being underpaid? Compare your payslip with your award.</span><em>Check →</em></a>
   <a class="card" href="tools/penalty-rates.html"><strong>Penalty rates and overtime</strong><span>Weekend, public holiday and overtime pay for a shift.</span><em>Calculate →</em></a>
+  <a class="card" href="public-holidays/index.html"><strong>Public holidays and holiday pay</strong><span>Every state's public holidays for {"-".join(sorted(holidays.HOL["years"]))}, and what you earn working one.</span><em>See dates →</em></a>
   <a class="card" href="tools/student-work-hours.html"><strong>Student visa work hours</strong><span>Check your roster against 48 hours a fortnight and see your yearly pay.</span><em>Plan →</em></a>
   <a class="card" href="tools/tax-refund.html"><strong>Tax refund estimator</strong><span>Refund or bill for 2025-26 and 2026-27, with the new $1,000 standard deduction.</span><em>Estimate →</em></a>
   <a class="card" href="tools/super-calculator.html"><strong>Super and salary sacrifice</strong><span>Your super at retirement, the {RATES["year"]} cap, and what sacrificing costs you.</span><em>Calculate →</em></a>
@@ -398,6 +400,7 @@ def build(out: Path) -> int:
     pages["guides/index.html"] = guides_index()
     pages.update(tools.tool_pages(page, ad_slot, cross_sell, None))
     pages.update(awards.award_pages(page, ad_slot, cross_sell))
+    pages.update(holidays.holiday_pages(page, ad_slot, cross_sell))
     for p, c in pages.items():
         (out / p).parent.mkdir(parents=True, exist_ok=True)
         (out / p).write_text(c, encoding="utf-8")
