@@ -1,0 +1,1254 @@
+{
+ "_help": "National list of state and territory public holidays, copied from the Fair Work Ombudsman's yearly pages. Add next year's list when FWO publishes it, and fill tbc dates (VIC AFL Grand Final Friday) when announced.",
+ "checked": "5 December 2026",
+ "states": {
+  "ACT": [
+   "Australian Capital Territory",
+   "act"
+  ],
+  "NSW": [
+   "New South Wales",
+   "nsw"
+  ],
+  "NT": [
+   "Northern Territory",
+   "nt"
+  ],
+  "QLD": [
+   "Queensland",
+   "qld"
+  ],
+  "SA": [
+   "South Australia",
+   "sa"
+  ],
+  "TAS": [
+   "Tasmania",
+   "tas"
+  ],
+  "VIC": [
+   "Victoria",
+   "vic"
+  ],
+  "WA": [
+   "Western Australia",
+   "wa"
+  ]
+ },
+ "tbc": {
+  "2027": {
+   "VIC": "Friday before the AFL Grand Final (date set by the AFL schedule; not announced yet)"
+  }
+ },
+ "years": {
+  "2026": {
+   "ACT": [
+    [
+     "2026-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2026-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2026-03-09",
+     "Canberra Day",
+     ""
+    ],
+    [
+     "2026-04-03",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2026-04-04",
+     "Easter Saturday",
+     ""
+    ],
+    [
+     "2026-04-05",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2026-04-06",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2026-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2026-04-27",
+     "Additional Anzac Day holiday",
+     ""
+    ],
+    [
+     "2026-06-01",
+     "Reconciliation Day",
+     ""
+    ],
+    [
+     "2026-06-08",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2026-10-05",
+     "Labour Day",
+     ""
+    ],
+    [
+     "2026-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2026-12-26",
+     "Boxing Day",
+     ""
+    ],
+    [
+     "2026-12-28",
+     "Additional Boxing Day holiday",
+     ""
+    ]
+   ],
+   "NSW": [
+    [
+     "2026-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2026-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2026-04-03",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2026-04-04",
+     "Easter Saturday",
+     ""
+    ],
+    [
+     "2026-04-05",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2026-04-06",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2026-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2026-04-27",
+     "Additional Anzac Day holiday",
+     ""
+    ],
+    [
+     "2026-06-08",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2026-10-05",
+     "Labour Day",
+     ""
+    ],
+    [
+     "2026-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2026-12-26",
+     "Boxing Day",
+     ""
+    ],
+    [
+     "2026-12-28",
+     "Additional Boxing Day holiday",
+     ""
+    ]
+   ],
+   "NT": [
+    [
+     "2026-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2026-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2026-04-03",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2026-04-04",
+     "Easter Saturday",
+     ""
+    ],
+    [
+     "2026-04-05",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2026-04-06",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2026-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2026-05-04",
+     "May Day",
+     ""
+    ],
+    [
+     "2026-06-08",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2026-08-03",
+     "Picnic Day",
+     ""
+    ],
+    [
+     "2026-12-24",
+     "Christmas Eve",
+     "7 pm to midnight only"
+    ],
+    [
+     "2026-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2026-12-26",
+     "Boxing Day",
+     ""
+    ],
+    [
+     "2026-12-28",
+     "Additional Boxing Day holiday",
+     ""
+    ],
+    [
+     "2026-12-31",
+     "New Year's Eve",
+     "7 pm to midnight only"
+    ]
+   ],
+   "QLD": [
+    [
+     "2026-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2026-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2026-04-03",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2026-04-04",
+     "The day after Good Friday",
+     ""
+    ],
+    [
+     "2026-04-05",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2026-04-06",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2026-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2026-05-04",
+     "Labour Day",
+     ""
+    ],
+    [
+     "2026-08-12",
+     "Royal Queensland Show",
+     "Brisbane area only"
+    ],
+    [
+     "2026-10-05",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2026-12-24",
+     "Christmas Eve",
+     "6 pm to midnight only"
+    ],
+    [
+     "2026-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2026-12-26",
+     "Boxing Day",
+     ""
+    ],
+    [
+     "2026-12-28",
+     "Additional Boxing Day holiday",
+     ""
+    ]
+   ],
+   "SA": [
+    [
+     "2026-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2026-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2026-03-09",
+     "Adelaide Cup Day",
+     ""
+    ],
+    [
+     "2026-04-03",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2026-04-04",
+     "Easter Saturday",
+     ""
+    ],
+    [
+     "2026-04-05",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2026-04-06",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2026-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2026-06-08",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2026-10-05",
+     "Labour Day",
+     ""
+    ],
+    [
+     "2026-12-24",
+     "Christmas Eve",
+     "7 pm to midnight only"
+    ],
+    [
+     "2026-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2026-12-26",
+     "Proclamation Day",
+     ""
+    ],
+    [
+     "2026-12-28",
+     "Additional Proclamation Day holiday",
+     ""
+    ],
+    [
+     "2026-12-31",
+     "New Year's Eve",
+     "7 pm to midnight only"
+    ]
+   ],
+   "TAS": [
+    [
+     "2026-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2026-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2026-02-09",
+     "Royal Hobart Regatta",
+     "Some areas only, including Hobart"
+    ],
+    [
+     "2026-03-09",
+     "Eight Hours Day",
+     ""
+    ],
+    [
+     "2026-04-03",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2026-04-06",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2026-04-07",
+     "Easter Tuesday",
+     "Generally Tasmanian Public Service only"
+    ],
+    [
+     "2026-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2026-06-08",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2026-10-22",
+     "Royal Hobart Show",
+     "Some areas only, including Hobart"
+    ],
+    [
+     "2026-11-02",
+     "Recreation Day",
+     "Areas that don't observe the Royal Hobart Regatta"
+    ],
+    [
+     "2026-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2026-12-28",
+     "Boxing Day",
+     ""
+    ]
+   ],
+   "VIC": [
+    [
+     "2026-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2026-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2026-03-09",
+     "Labour Day",
+     ""
+    ],
+    [
+     "2026-04-03",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2026-04-04",
+     "Saturday before Easter Sunday",
+     ""
+    ],
+    [
+     "2026-04-05",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2026-04-06",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2026-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2026-06-08",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2026-09-25",
+     "Friday before the AFL Grand Final",
+     ""
+    ],
+    [
+     "2026-11-03",
+     "Melbourne Cup",
+     "Some regional areas hold a different day instead"
+    ],
+    [
+     "2026-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2026-12-26",
+     "Boxing Day",
+     ""
+    ],
+    [
+     "2026-12-28",
+     "Additional Boxing Day holiday",
+     ""
+    ]
+   ],
+   "WA": [
+    [
+     "2026-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2026-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2026-03-02",
+     "Labour Day",
+     ""
+    ],
+    [
+     "2026-04-03",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2026-04-05",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2026-04-06",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2026-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2026-04-27",
+     "Additional Anzac Day holiday",
+     ""
+    ],
+    [
+     "2026-06-01",
+     "Western Australia Day",
+     ""
+    ],
+    [
+     "2026-09-28",
+     "King's Birthday",
+     "Some regional areas hold a different day instead"
+    ],
+    [
+     "2026-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2026-12-26",
+     "Boxing Day",
+     ""
+    ],
+    [
+     "2026-12-28",
+     "Additional Boxing Day holiday",
+     ""
+    ]
+   ]
+  },
+  "2027": {
+   "ACT": [
+    [
+     "2027-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2027-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2027-03-08",
+     "Canberra Day",
+     ""
+    ],
+    [
+     "2027-03-26",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2027-03-27",
+     "Easter Saturday",
+     ""
+    ],
+    [
+     "2027-03-28",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2027-03-29",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2027-04-25",
+     "Additional Anzac Day holiday",
+     "Declared on top of the Monday holiday"
+    ],
+    [
+     "2027-04-26",
+     "Anzac Day",
+     "Moved to Monday because 25 April is a Sunday"
+    ],
+    [
+     "2027-05-31",
+     "Reconciliation Day",
+     ""
+    ],
+    [
+     "2027-06-14",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2027-10-04",
+     "Labour Day",
+     ""
+    ],
+    [
+     "2027-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2027-12-26",
+     "Boxing Day",
+     ""
+    ],
+    [
+     "2027-12-27",
+     "Additional Christmas Day holiday",
+     ""
+    ],
+    [
+     "2027-12-28",
+     "Additional Boxing Day holiday",
+     ""
+    ]
+   ],
+   "NSW": [
+    [
+     "2027-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2027-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2027-03-26",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2027-03-27",
+     "Easter Saturday",
+     ""
+    ],
+    [
+     "2027-03-28",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2027-03-29",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2027-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2027-04-26",
+     "Additional Anzac Day holiday",
+     ""
+    ],
+    [
+     "2027-06-14",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2027-10-04",
+     "Labour Day",
+     ""
+    ],
+    [
+     "2027-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2027-12-26",
+     "Boxing Day",
+     ""
+    ],
+    [
+     "2027-12-27",
+     "Additional Christmas Day holiday",
+     ""
+    ],
+    [
+     "2027-12-28",
+     "Additional Boxing Day holiday",
+     ""
+    ]
+   ],
+   "NT": [
+    [
+     "2027-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2027-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2027-03-26",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2027-03-27",
+     "Easter Saturday",
+     ""
+    ],
+    [
+     "2027-03-28",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2027-03-29",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2027-04-26",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2027-05-03",
+     "May Day",
+     ""
+    ],
+    [
+     "2027-06-14",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2027-08-02",
+     "Picnic Day",
+     ""
+    ],
+    [
+     "2027-12-24",
+     "Christmas Eve",
+     "7 pm to midnight only"
+    ],
+    [
+     "2027-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2027-12-26",
+     "Boxing Day",
+     ""
+    ],
+    [
+     "2027-12-27",
+     "Additional Christmas Day holiday",
+     ""
+    ],
+    [
+     "2027-12-28",
+     "Additional Boxing Day holiday",
+     ""
+    ],
+    [
+     "2027-12-31",
+     "New Year's Eve",
+     "7 pm to midnight only"
+    ]
+   ],
+   "QLD": [
+    [
+     "2027-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2027-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2027-03-26",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2027-03-27",
+     "The day after Good Friday",
+     ""
+    ],
+    [
+     "2027-03-28",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2027-03-29",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2027-04-26",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2027-05-03",
+     "Labour Day",
+     ""
+    ],
+    [
+     "2027-08-11",
+     "Royal Queensland Show",
+     "Brisbane area only"
+    ],
+    [
+     "2027-10-04",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2027-12-24",
+     "Christmas Eve",
+     "6 pm to midnight only"
+    ],
+    [
+     "2027-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2027-12-26",
+     "Boxing Day",
+     ""
+    ],
+    [
+     "2027-12-27",
+     "Additional Christmas Day holiday",
+     ""
+    ],
+    [
+     "2027-12-28",
+     "Additional Boxing Day holiday",
+     ""
+    ]
+   ],
+   "SA": [
+    [
+     "2027-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2027-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2027-03-08",
+     "Adelaide Cup Day",
+     ""
+    ],
+    [
+     "2027-03-26",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2027-03-27",
+     "Easter Saturday",
+     ""
+    ],
+    [
+     "2027-03-28",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2027-03-29",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2027-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2027-06-14",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2027-10-04",
+     "Labour Day",
+     ""
+    ],
+    [
+     "2027-12-24",
+     "Christmas Eve",
+     "7 pm to midnight only"
+    ],
+    [
+     "2027-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2027-12-26",
+     "Proclamation Day",
+     ""
+    ],
+    [
+     "2027-12-27",
+     "Additional Christmas Day holiday",
+     ""
+    ],
+    [
+     "2027-12-28",
+     "Additional Proclamation Day holiday",
+     ""
+    ],
+    [
+     "2027-12-31",
+     "New Year's Eve",
+     "7 pm to midnight only"
+    ]
+   ],
+   "TAS": [
+    [
+     "2027-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2027-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2027-02-08",
+     "Royal Hobart Regatta",
+     "Some areas only, including Hobart"
+    ],
+    [
+     "2027-03-08",
+     "Eight Hours Day",
+     ""
+    ],
+    [
+     "2027-03-26",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2027-03-29",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2027-03-30",
+     "Easter Tuesday",
+     "Generally Tasmanian Public Service only"
+    ],
+    [
+     "2027-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2027-06-14",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2027-10-21",
+     "Royal Hobart Show",
+     "Some areas only, including Hobart"
+    ],
+    [
+     "2027-11-01",
+     "Recreation Day",
+     "Areas that don't observe the Royal Hobart Regatta"
+    ],
+    [
+     "2027-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2027-12-27",
+     "Additional Christmas Day holiday",
+     ""
+    ],
+    [
+     "2027-12-28",
+     "Boxing Day",
+     ""
+    ]
+   ],
+   "VIC": [
+    [
+     "2027-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2027-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2027-03-08",
+     "Labour Day",
+     ""
+    ],
+    [
+     "2027-03-26",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2027-03-27",
+     "Saturday before Easter Sunday",
+     ""
+    ],
+    [
+     "2027-03-28",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2027-03-29",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2027-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2027-06-14",
+     "King's Birthday",
+     ""
+    ],
+    [
+     "2027-11-02",
+     "Melbourne Cup",
+     "Some regional areas hold a different day instead"
+    ],
+    [
+     "2027-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2027-12-26",
+     "Boxing Day",
+     ""
+    ],
+    [
+     "2027-12-27",
+     "Additional Christmas Day holiday",
+     ""
+    ],
+    [
+     "2027-12-28",
+     "Additional Boxing Day holiday",
+     ""
+    ]
+   ],
+   "WA": [
+    [
+     "2027-01-01",
+     "New Year's Day",
+     ""
+    ],
+    [
+     "2027-01-26",
+     "Australia Day",
+     ""
+    ],
+    [
+     "2027-03-01",
+     "Labour Day",
+     ""
+    ],
+    [
+     "2027-03-26",
+     "Good Friday",
+     ""
+    ],
+    [
+     "2027-03-28",
+     "Easter Sunday",
+     ""
+    ],
+    [
+     "2027-03-29",
+     "Easter Monday",
+     ""
+    ],
+    [
+     "2027-04-25",
+     "Anzac Day",
+     ""
+    ],
+    [
+     "2027-04-26",
+     "Additional Anzac Day holiday",
+     ""
+    ],
+    [
+     "2027-06-07",
+     "Western Australia Day",
+     ""
+    ],
+    [
+     "2027-09-27",
+     "King's Birthday",
+     "Some regional areas hold a different day instead"
+    ],
+    [
+     "2027-12-25",
+     "Christmas Day",
+     ""
+    ],
+    [
+     "2027-12-26",
+     "Boxing Day",
+     ""
+    ],
+    [
+     "2027-12-27",
+     "Additional Christmas Day holiday",
+     ""
+    ],
+    [
+     "2027-12-28",
+     "Additional Boxing Day holiday",
+     ""
+    ]
+   ]
+  }
+ },
+ "sources": [
+  [
+   "Fair Work Ombudsman: 2026 public holidays",
+   "https://www.fairwork.gov.au/employment-conditions/public-holidays/2026-public-holidays"
+  ],
+  [
+   "Fair Work Ombudsman: 2027 public holidays",
+   "https://www.fairwork.gov.au/employment-conditions/public-holidays/2027-public-holidays"
+  ],
+  [
+   "Fair Work Ombudsman: not working on public holidays",
+   "https://www.fairwork.gov.au/employment-conditions/public-holidays/not-working-on-public-holidays"
+  ],
+  [
+   "Fair Work Ombudsman: public holidays",
+   "https://www.fairwork.gov.au/leave/public-holidays"
+  ]
+ ]
+}

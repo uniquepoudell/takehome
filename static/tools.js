@@ -32,6 +32,16 @@
       out += '<p class="small">About ' + fmt0.format(total * 52) + " a year if every week is like this. <a href=\"../index.html\">See it after tax →</a></p>";
       return out;
     },
+    phpay: function (f) {
+      var base = n(f, "base"), hrs = n(f, "hours"), pct = n(f, "pct"), casual = $(f, "emp") === "casual";
+      if (!pct) return '<p class="small"><strong>Type the public holiday rate (%) from your award or agreement.</strong> We can only fill it in where the award table is clear.</p>';
+      var rate = base * pct / 100, pay = rate * hrs, ord = base * (casual ? 1.25 : 1) * hrs;
+      var out = big(fmt.format(pay), "before tax for " + hrs + " hours on the public holiday (" + fmt.format(rate) + " an hour)");
+      out += table([["Same hours on a normal weekday", fmt.format(ord)], ["Extra for working the public holiday", fmt.format(pay - ord)]]);
+      out += casual ? '<p class="small">Casuals aren\u2019t paid for a public holiday they don\u2019t work.</p>'
+        : '<p class="small">If you take the day off instead and would normally work it, you\u2019re paid your base rate for your ordinary hours: ' + fmt.format(base * hrs) + ".</p>";
+      return out;
+    },
     casual: function (f) {
       var base = n(f, "base"), hrs = n(f, "hours"), ph = n(f, "phdays"), sick = n(f, "sick");
       var day = hrs / 5;
@@ -247,6 +257,17 @@
     var want = (location.search.match(/[?&]award=([a-z0-9-]+)/) || [])[1];
     D.forEach(function (a, i) { if (a.slug === want) q("award").value = i; });
     levels();
+  });
+  Array.prototype.forEach.call(document.querySelectorAll('form[data-tool="phpay"]'), function (f) {
+    var D = window.PH_AWARDS || [], q = function (id) { return f.querySelector("#" + id); };
+    function fill() {
+      var a = D[+q("award").value], casual = q("emp").value === "casual";
+      if (!a) return;
+      q("base").value = a[1].toFixed(2);
+      q("pct").value = casual ? (a[3] || "") : a[2];
+    }
+    f.addEventListener("input", function (e) { if (e.target.id === "award" || e.target.id === "emp") fill(); });
+    fill();
   });
   Array.prototype.forEach.call(document.querySelectorAll("form[data-tool]"), function (f) {
     var fn = tools[f.getAttribute("data-tool")], out = f.querySelector(".tool-out");
