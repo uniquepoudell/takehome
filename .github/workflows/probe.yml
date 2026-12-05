@@ -1,0 +1,22 @@
+name: probe
+on: push
+jobs:
+  p:
+    runs-on: ubuntu-latest
+    steps:
+      - run: |
+          pip install -q beautifulsoup4
+          for y in 2026 2027; do
+            echo "=== FWO $y"
+            curl -sL -A 'Mozilla/5.0' "https://www.fairwork.gov.au/employment-conditions/public-holidays/$y-public-holidays" -o fwo$y.html; echo "size $(wc -c < fwo$y.html)"
+            python -c "
+          from bs4 import BeautifulSoup
+          s=BeautifulSoup(open('fwo$y.html',encoding='utf8',errors='ignore'),'html.parser')
+          m=s.find('main') or s
+          for t in m.find_all(['h2','h3','h4','tr','p','li']):
+              x=' '.join(t.get_text(' ',strip=True).split())
+              if x: print(t.name,'|',x[:300])
+          " | head -400
+          done
+          echo "=== datagov"
+          curl -sL 'https://data.gov.au/data/api/3/action/package_show?id=australian-holidays-machine-readable-dataset' | python -c "import json,sys;d=json.load(sys.stdin);[print(r['name'],r['url']) for r in d['result']['resources']]" || true
