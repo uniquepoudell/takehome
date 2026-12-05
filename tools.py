@@ -54,6 +54,7 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 
     bodies = {
         "penalty-rates": f"""<h1>Penalty rates and overtime calculator</h1>
+<p class="small">Working Christmas or another public holiday? See <a href="{up}public-holidays/index.html">public holiday dates by state and holiday pay</a>.</p>
 <p class="lead">Enter your base hourly rate from your award or agreement and the hours you worked at each rate. The multipliers below are common in awards (for example retail and hospitality), but they differ by award and by casual or permanent status, so check yours and change them.</p>
 {tool_box("penalty", '<div class="row">' + field("base", "Base hourly rate ($)", f"{nmw:.2f}") + '<label class="field"><span>Employment</span><select id="emp"><option value="perm">Full or part time</option><option value="casual">Casual (+25%)</option></select></label></div>'
   + '<div class="grid-hours">' + "".join(f'<div class="hr-row"><span>{lab}</span><input id="h_{k}" type="number" inputmode="decimal" step="any" value="{h}" aria-label="{lab} hours"><span>hrs at</span><input id="m_{k}" type="number" inputmode="decimal" step="any" value="{m}" aria-label="{lab} multiplier"><span>×</span></div>'
@@ -158,6 +159,7 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
         out[f"tools/{slug}.html"] = page(f"tools/{slug}.html", f"{title} ({WORK['minimum_wage']['from'][-4:]})", desc, body, up)
 
     cards = "".join(f'<a class="card" href="{slug}.html"><strong>{esc(t)}</strong><span>{esc(d)}</span><em>Open →</em></a>' for slug, t, d in TOOLS)
+    cards += f'<a class="card" href="{up}public-holidays/index.html"><strong>Public holidays and holiday pay calculator</strong><span>Public holiday dates for every state, and what you earn working one.</span><em>Open →</em></a>'
     out["tools/index.html"] = page("tools/index.html", "Free Australian work and pay tools", "Payslip checker, penalty rates, casual vs permanent, leave, notice and redundancy, salary packaging and pay conversion tools for Australian workers.",
                                    f'<h1>Work and pay tools</h1><p class="lead">Free tools for everyone working in Australia. Nothing you type leaves your device.</p><div class="cards">{cards}</div>{cross_sell(up)}', up)
     out["pay-rates/index.html"] = minimum_wage_page(page, ad_slot, cross_sell)

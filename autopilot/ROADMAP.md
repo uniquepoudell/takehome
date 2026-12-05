@@ -11,11 +11,11 @@
 - [ ] Apprentice dollar rates where the award gives only % (needs each award's "standard rate" definition, e.g. Retail Level 4, Electrical grade 5)
 - [ ] Occupation pages (nurse, chef, electrician, truck driver...) linking award + salary pages
 - [ ] Working holiday 88-day regional work guide
-- [ ] Public holiday list by state, with penalty pay examples
 - [ ] Nepali, Hindi, Chinese, Vietnamese translations of the main calculator
 - [ ] Email "pay rate change" alerts (needs owner to pick a newsletter tool)
 
 ## Done
+- 2026-12-05: public holidays hub (/public-holidays/) + 8 state pages: rest of 2026 and all of 2027 from the FWO national lists (holidays.json; add 2028 when FWO publishes it, fill VIC AFL Grand Final Friday 2027 when announced), Christmas/New Year table by state, public holiday pay calculator (award % prefilled for 6 awards), award holiday rate examples, NES rights (FWO "not working on public holidays")
 - 2026-12-04: student visa work hours planner (/tools/student-work-hours.html): roster check against 48 hours a fortnight (warning when over; no limit for master's by research/doctorate), yearly pay with unlimited hours in breaks, resident/foreign tax, super; rules from Study Australia + Home Affairs in work.json `student_work` (recheck when Home Affairs changes student rules); linked from home and student tax guide
 - 2026-12-03: super calculator v2: low income super tax offset (LISTO) and government co-contribution (2026-27 thresholds $49,293/$64,293 in rates.json `govt_super`, roll forward each July), personal after-tax contributions, temporary visa rule, "put in $X to get $Y" nudge, non-concessional cap check; included in the retirement projection
 - 2026-12-02: tax refund estimator (/tools/tax-refund.html): 2025-26 and 2026-27 income years (2025-26 figures in rates.json `prior_years`, roll forward each July), resident/WHM/foreign, deductions, HELP, $1,000 standard deduction from 2026-27 (used when it beats itemised work expenses); linked from home and tools index

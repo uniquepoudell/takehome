@@ -410,6 +410,65 @@ console.log(out.innerHTML);
         assert "below the adult casual minimum" in o and "tax-free threshold" in o
 
 
+def test_public_holidays_data_and_pages():
+    from datetime import date
+    import holidays
+    for y, states in holidays.HOL["years"].items():
+        assert set(states) == set(holidays.STATES), y
+        for code, rows in states.items():
+            isos = [r[0] for r in rows]
+            assert isos == sorted(isos) and all(i.startswith(y) for i in isos), (y, code)
+            names = [r[1] for r in rows]
+            assert "Christmas Day" in names and "Good Friday" in names and "Australia Day" in names, (y, code)
+            for iso, name, _ in rows:
+                if name == "Good Friday":
+                    assert date.fromisoformat(iso).weekday() == 4
+    # next holiday and filtering
+    assert holidays.next_holiday("NSW", date(2026, 12, 5))[:2] == ("2026-12-25", "Christmas Day")
+    assert holidays.next_holiday("NT", date(2026, 12, 5))[1] == "Christmas Eve"
+    assert holidays.next_holiday("TAS", date(2026, 12, 26))[:2] == ("2026-12-28", "Boxing Day")
+    pages = holidays.holiday_pages(build.page, build.ad_slot, build.cross_sell, date(2026, 12, 5))
+    assert len(pages) == 9
+    hub = pages["public-holidays/index.html"]
+    assert "Christmas and New Year 2026-27" in hub and "fairwork.gov.au" in hub and 'data-tool="phpay"' in hub
+    assert "Retail" in hub and "225%" in hub and "window.PH_AWARDS=" in hub
+    nsw = pages["public-holidays/nsw.html"]
+    assert "Rest of 2026" in nsw and "Fri 25 Dec 2026" in nsw and "Sun 25 Apr 2027" in nsw and "Additional Anzac Day holiday" in nsw
+    assert "New South Wales public holidays 2027" in nsw and "Fri 3 Apr 2026" not in nsw
+    vic = pages["public-holidays/vic.html"]
+    assert "To be confirmed" in vic and "AFL Grand Final" in vic
+    # after New Year the Christmas table goes
+    assert "Christmas and New Year" not in holidays.holiday_pages(build.page, build.ad_slot, build.cross_sell, date(2027, 1, 5))["public-holidays/index.html"]
+
+
+def test_public_holiday_pay_js():
+    if not shutil.which("node"):
+        print("skip test_public_holiday_pay_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+window.RATES = {}; window.PayCalc = {};
+var vals = JSON.parse(process.argv[3]);
+var out = {};
+var form = {getAttribute: function () { return "phpay"; }, addEventListener: function () {},
+  querySelector: function (s) { if (s === ".tool-out") return out; return {value: vals[s.slice(1)]}; }};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 || s.indexOf("phpay") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[2]);
+console.log(out.innerHTML);
+"""
+    with tempfile.TemporaryDirectory() as d:
+        f = Path(d) / "t.js"; f.write_text(js)
+        def run(**v):
+            vals = {"base": "30", "hours": "8", "pct": "225", "emp": "perm"}
+            vals.update({k: str(x) for k, x in v.items()})
+            return subprocess.run(["node", str(f), str(HERE / "static" / "tools.js"), json.dumps(vals)], capture_output=True, text=True, check=True).stdout
+        o = run()
+        assert "$540.00" in o and "$67.50" in o and "$300.00" in o and "$240.00" in o, o  # 8*30*2.25, extra 540-240
+        o = run(emp="casual", pct=250)
+        assert "$600.00" in o and "$300.00" in o and "don" in o, o  # ordinary casual 8*30*1.25 = 300
+        o = run(pct="")
+        assert "Type the public holiday rate" in o
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
