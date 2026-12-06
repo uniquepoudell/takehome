@@ -469,6 +469,67 @@ console.log(out.innerHTML);
         assert "Type the public holiday rate" in o
 
 
+def test_mls_py():
+    # ATO M2 2026 worked examples: Michelle $102,000 x 1% x 262/365 = $732.16; Alice $142,000 x 1.25% x 200/365 = $972.60
+    assert tax.mls("2025-26", False, 102000, days_uncovered=262)["surcharge"] == 732.16
+    assert tax.mls("2025-26", False, 142000, days_uncovered=200)["surcharge"] == 972.60
+    assert tax.mls("2026-27", False, 105000)["tier"] == 0 and tax.mls("2026-27", False, 105001)["tier"] == 1
+    assert tax.mls("2026-27", False, 164001)["rate"] == 0.015
+    # reportable super pushes into a tier but the % applies to taxable income + RFB only
+    r = tax.mls("2026-27", False, 100000, super_contrib=10000)
+    assert r["tier"] == 1 and r["surcharge"] == 1000.0
+    # family: $1,500 per child after the first, low-income spouse exempt
+    assert tax.mls("2026-27", True, 150000, spouse_income=63000, children=3)["tier"] == 0  # 213,000 <= 213,000
+    assert tax.mls("2026-27", True, 150000, spouse_income=63001, children=3)["tier"] == 1
+    lo = tax.mls("2026-27", True, 20000, spouse_income=240000)
+    assert lo["tier"] == 2 and lo["exempt_low"] and lo["surcharge"] == 0
+    # rebate blends Jul-Mar and Apr-Jun rates for 2025-26: 0.75*24.288 + 0.25*24.118
+    assert abs(tax.mls("2025-26", False, 50000, premium=2000)["rebate"] - round(2000 * (0.75 * 24.288 + 0.25 * 24.118) / 100, 2)) < 0.005
+    assert tax.mls("2026-27", False, 200000, premium=2000)["rebate"] == 0
+
+
+def test_mls_page_and_js():
+    if not shutil.which("node"):
+        print("skip test_mls_page_and_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+window.RATES = JSON.parse(process.argv[2]); window.PayCalc = {};
+var vals = JSON.parse(process.argv[4]);
+var out = {};
+var form = {getAttribute: function () { return "mls"; }, addEventListener: function () {},
+  querySelector: function (s) { if (s === ".tool-out") return out; return {value: vals[s.slice(1)]}; }};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 || s.indexOf("phpay") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[3]);
+console.log(out.innerHTML);
+"""
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "medicare-levy-surcharge.html").read_text()
+        assert 'data-tool="mls"' in html and "medicare-levy-surcharge-income-thresholds-and-rates" in html and "income-thresholds-and-rates-for-the-private-health-insurance-rebate" in html
+        assert "$105,000 or less" in html and "$164,001 or more" in html and "$210,001 to $246,000" in html and "24.118%" in html
+        assert "tools/medicare-levy-surcharge.html" in (Path(d) / "pay" / "index.html").read_text()
+        assert "medicare-levy-surcharge.html" in (Path(d) / "pay" / "tools" / "tax-refund.html").read_text()
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        assert "mls_sources" not in rates
+        f = Path(d) / "t.js"; f.write_text(js)
+        cases = [dict(year="2025-26", status="single", taxable=102000, days=262, premium=0),
+                 dict(year="2026-27", status="single", taxable=140000, rfb=5000, premium=1800, age="65"),
+                 dict(year="2026-27", status="family", kids=3, taxable=150000, spouse=70000, premium=4000),
+                 dict(year="2026-27", status="family", taxable=20000, spouse=240000, premium=0),
+                 dict(year="2026-27", status="single", taxable=90000, premium=1500)]
+        for c in cases:
+            vals = {"year": "2026-27", "status": "single", "kids": "0", "taxable": "0", "rfb": "0", "rsc": "0", "invloss": "0", "spouse": "0", "days": "365", "age": "u65", "premium": "0"}
+            vals.update({k: str(v) for k, v in c.items()})
+            res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "tools.js"), json.dumps(vals)], capture_output=True, text=True)
+            assert res.returncode == 0, res.stderr
+            r = tax.mls(c["year"], c["status"] == "family", c["taxable"], rfb=c.get("rfb", 0), spouse_income=c.get("spouse", 0), children=c.get("kids", 0),
+                        days_uncovered=c.get("days", 365), age=c.get("age", "u65"), premium=c["premium"])
+            assert f"${r['surcharge']:,.2f}" in res.stdout, (c, r, res.stdout[:300])
+            if c["premium"]:
+                assert f"${r['rebate']:,.2f}" in res.stdout, (c, r, res.stdout[:400])
+            assert "Check your numbers" not in res.stdout
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

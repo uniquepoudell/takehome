@@ -26,6 +26,24 @@
       "standard_deduction": 0
     }
   },
+  "mls": {
+    "_note": "MLS and private health insurance rebate tiers. Thresholds from ATO MLS and rebate pages (updated 22 June 2026). Add the next year each July; rebate % change each 1 April (1 April 2027 rates due March 2027).",
+    "checked": "2026-12-06", "rates": [0, 0.01, 0.0125, 0.015], "child_add": 1500, "excess": [750, 1500],
+    "years": {
+      "2025-26": {"single": [101000, 118000, 158000], "family": [202000, 236000, 316000],
+        "rebate_jul_mar": {"u65": [24.288, 16.192, 8.095, 0], "65": [28.337, 20.24, 12.143, 0], "70": [32.385, 24.288, 16.192, 0]},
+        "rebate_apr_jun": {"u65": [24.118, 16.079, 8.038, 0], "65": [28.139, 20.098, 12.058, 0], "70": [32.158, 24.118, 16.079, 0]}},
+      "2026-27": {"single": [105000, 123000, 164000], "family": [210000, 246000, 328000],
+        "rebate_jul_mar": {"u65": [24.118, 16.079, 8.038, 0], "65": [28.139, 20.098, 12.058, 0], "70": [32.158, 24.118, 16.079, 0]},
+        "rebate_apr_jun": null}
+    }
+  },
+  "mls_sources": [
+    ["ATO: Medicare levy surcharge income, thresholds and rates", "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy-surcharge/medicare-levy-surcharge-income-thresholds-and-rates"],
+    ["ATO: income thresholds and rates for the private health insurance rebate", "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/private-health-insurance-rebate/income-thresholds-and-rates-for-the-private-health-insurance-rebate"],
+    ["ATO: M2 Medicare levy surcharge 2026 (exemptions, appropriate cover, worked examples)", "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/paper-tax-return-instructions/2026/medicare-levy-questions-m1-m2-individual-tax-return-2026/m2-medicare-levy-surcharge-2026"],
+    ["ATO: M1 Medicare levy reduction or exemption 2026", "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/paper-tax-return-instructions/2026/medicare-levy-questions-m1-m2-individual-tax-return-2026/m1-medicare-levy-reduction-or-exemption-2026"]
+  ],
   "refund_sources": [
     ["ATO: resident tax rates 2025-26 and 2026-27", "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents"],
     ["ATO: working holiday maker tax rates", "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-working-holiday-makers"],
