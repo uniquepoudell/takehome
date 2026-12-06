@@ -4,7 +4,7 @@
 - [ ] Junior rates on the hub for job-specific tables (childcare L1-2, health support services, trolley collectors, storage % of grade 1)
 - [ ] SCHADS, Nurses, Aged care, Childcare: clearer labels for pay point tables, then turn on their level pages (remove from LEVEL_SKIP in awards.py)
 - [ ] Super: personal deductible contributions (notice of intent) in the super calculator; index co-contribution thresholds in the projection
-- [ ] Tax refund v2: private health insurance rebate and Medicare levy surcharge, spouse/family Medicare thresholds, reportable fringe benefits and super for HELP
+- [ ] Tax refund v2: add MLS and rebate (logic now in tax.mls / tools.js mls) into the refund estimate, spouse/family Medicare thresholds, reportable fringe benefits and super for HELP
 - [ ] Novated lease calculator (EV FBT exemption)
 - [ ] Pay rise calculator and "pay increase from 1 July" pages per award
 - [ ] Manufacturing apprentice rates (clause 21: $ per stage by school year completed, 4 column pairs; parser skips it today) and adult apprentice rates (21+) for all awards
@@ -15,6 +15,7 @@
 - [ ] Email "pay rate change" alerts (needs owner to pick a newsletter tool)
 
 ## Done
+- 2026-12-06: Medicare levy surcharge and private health rebate calculator (/tools/medicare-levy-surcharge.html): MLS tier from income for MLS purposes (taxable + RFB + reportable super + net investment losses, + spouse for families, +$1,500 per child after the first), surcharge prorated by days without cover, low-income spouse exemption, rebate % by age blended Jul-Mar/Apr-Jun, cover-vs-surcharge comparison; 2025-26 and 2026-27 figures in rates.json `mls` (add next year each July; 1 April 2027 rebate rates due March 2027)
 - 2026-12-05: public holidays hub (/public-holidays/) + 8 state pages: rest of 2026 and all of 2027 from the FWO national lists (holidays.json; add 2028 when FWO publishes it, fill VIC AFL Grand Final Friday 2027 when announced), Christmas/New Year table by state, public holiday pay calculator (award % prefilled for 6 awards), award holiday rate examples, NES rights (FWO "not working on public holidays")
 - 2026-12-04: student visa work hours planner (/tools/student-work-hours.html): roster check against 48 hours a fortnight (warning when over; no limit for master's by research/doctorate), yearly pay with unlimited hours in breaks, resident/foreign tax, super; rules from Study Australia + Home Affairs in work.json `student_work` (recheck when Home Affairs changes student rules); linked from home and student tax guide
 - 2026-12-03: super calculator v2: low income super tax offset (LISTO) and government co-contribution (2026-27 thresholds $49,293/$64,293 in rates.json `govt_super`, roll forward each July), personal after-tax contributions, temporary visa rule, "put in $X to get $Y" nudge, non-concessional cap check; included in the retirement projection

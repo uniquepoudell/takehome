@@ -202,6 +202,35 @@
       if (notes.length) out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
       return out;
     },
+    mls: function (f) {
+      var M = R.mls, yr = $(f, "year"), Y = M.years[yr], fam = $(f, "status") === "family";
+      var kids = Math.max(0, Math.floor(n(f, "kids"))), taxable = Math.max(0, n(f, "taxable")), rfb = Math.max(0, n(f, "rfb"));
+      var own = taxable + rfb + Math.max(0, n(f, "rsc")) + Math.max(0, n(f, "invloss")), test = own + (fam ? Math.max(0, n(f, "spouse")) : 0);
+      var add = fam ? M.child_add * Math.max(0, kids - 1) : 0, bounds = (fam ? Y.family : Y.single).map(function (b) { return b + add; });
+      var tier = bounds.filter(function (b) { return test > b; }).length;
+      var low = (yr === R.year ? R : R.prior_years[yr]).medicare.low, exemptLow = fam && own <= low;
+      var rate = exemptLow ? 0 : M.rates[tier], days = Math.min(365, Math.max(0, Math.round(n(f, "days"))));
+      var fullYear = Math.round((taxable + rfb) * rate * 100) / 100, mls = Math.round((taxable + rfb) * rate * days / 365 * 100) / 100;
+      var age = $(f, "age"), r1 = Y.rebate_jul_mar[age][tier], r2 = (Y.rebate_apr_jun || Y.rebate_jul_mar)[age][tier], pct = 0.75 * r1 + 0.25 * r2;
+      var prem = Math.max(0, n(f, "premium")), rebate = Math.round(prem * pct) / 100, net = prem - rebate;
+      var tierName = tier ? "Tier " + tier : "Base tier";
+      var out = big(fmt.format(mls), mls ? "estimated Medicare levy surcharge for " + yr + " (" + (rate * 100) + "% of " + fmt0.format(taxable + rfb) + (days < 365 ? ", " + days + " days" : "") + ")" : "no Medicare levy surcharge for " + yr);
+      var rows = [["Income for MLS purposes" + (fam ? " (family total)" : ""), fmt0.format(test)],
+        [(fam ? "Family" : "Single") + " threshold" + (add ? " (with " + kids + " children)" : ""), fmt0.format(bounds[0])],
+        ["Your tier", tierName + " (" + (M.rates[tier] * 100) + "% surcharge, " + pct.toFixed(3).replace(/\.?0+$/, "") + "% rebate)"],
+        ["Surcharge for a full year without cover", fmt.format(fullYear)]];
+      if (prem) rows.push(["Hospital cover premium", fmt.format(prem)], ["Private health insurance rebate", "−" + fmt.format(rebate)], ["Cover cost after rebate", fmt.format(net)]);
+      out += table(rows, [yr + " estimate", ""]);
+      var notes = [];
+      if (exemptLow) notes.push("Your own income (" + fmt0.format(own) + ") is at or under the Medicare levy low-income threshold (" + fmt0.format(low) + "), so you don't pay the surcharge even though your family is in " + tierName + ".");
+      if (prem && fullYear) notes.push(net < fullYear ? "Hospital cover at this price costs " + fmt0.format(fullYear - net) + " less a year than the surcharge, and you get the cover." : "Hospital cover at this price costs " + fmt0.format(net - fullYear) + " more a year than the surcharge. Weigh that against what the cover gives you.");
+      if (!fullYear && !exemptLow) notes.push("You are under the " + fmt0.format(bounds[0]) + " threshold, so there is no surcharge whether or not you have hospital cover.");
+      if (tier === 3) notes.push("In Tier 3 there is no private health insurance rebate.");
+      if (yr === R.year && !Y.rebate_apr_jun) notes.push("Rebate rates from 1 April 2027 are not out yet (due March 2027), so we use the current rates for April to June.");
+      if (own !== taxable + rfb) notes.push("Reportable super and investment losses count toward your tier, but the surcharge % is charged only on taxable income plus fringe benefits.");
+      if (notes.length) out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+      return out;
+    },
     student: function (f) {
       var lim = (window.STUDENT_LIMIT || 48), rate = Math.max(0, n(f, "rate")), w1 = Math.max(0, n(f, "w1")), w2 = Math.max(0, n(f, "w2"));
       var research = $(f, "course") === "research", kind = $(f, "kind") || "resident";
