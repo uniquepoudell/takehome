@@ -108,3 +108,32 @@ def refund(year: str, kind: str, gross: float, withheld: float, other_income: fl
     return {"taxable": round(taxable, 2), "work_deduction": round(work, 2), "used_standard": std > max(0.0, work_expenses),
             "income_tax": round(income_tax, 2), "medicare": round(levy, 2), "help": round(loan, 2),
             "total": round(total, 2), "refund": round(withheld - total, 2)}
+
+
+def mls(year: str, family: bool, taxable: float, rfb: float = 0.0, super_contrib: float = 0.0, inv_losses: float = 0.0,
+        spouse_income: float = 0.0, children: int = 0, days_uncovered: int = 365, age: str = "u65", premium: float = 0.0) -> dict:
+    """Medicare levy surcharge and private health insurance rebate tier (ATO MLS + rebate pages).
+    Income for MLS purposes = taxable income + reportable fringe benefits + reportable super + net investment losses
+    (plus spouse's for families). MLS % applies to taxable income + reportable fringe benefits, for the days without
+    appropriate hospital cover. A family member whose own MLS income is at or under the Medicare levy low-income
+    threshold pays no MLS. The rebate % for the year blends July-March (9 months) and April-June (3 months)."""
+    M = RATES["mls"]
+    Y = M["years"][year]
+    own = max(0.0, taxable) + max(0.0, rfb) + max(0.0, super_contrib) + max(0.0, inv_losses)
+    test = own + (max(0.0, spouse_income) if family else 0.0)
+    add = M["child_add"] * max(0, children - 1) if family else 0
+    bounds = [b + add for b in (Y["family"] if family else Y["single"])]
+    tier = sum(1 for b in bounds if test > b)
+    low = year_rates(year)["medicare"]["low"]
+    exempt_low = family and own <= low
+    rate = 0.0 if exempt_low else M["rates"][tier]
+    days = min(365, max(0, days_uncovered))
+    surcharge = round((max(0.0, taxable) + max(0.0, rfb)) * rate * days / 365, 2)
+    full_year = round((max(0.0, taxable) + max(0.0, rfb)) * rate, 2)
+    r1 = Y["rebate_jul_mar"][age][tier]
+    r2 = (Y["rebate_apr_jun"] or Y["rebate_jul_mar"])[age][tier]
+    rebate_pct = 0.75 * r1 + 0.25 * r2
+    rebate = round(max(0.0, premium) * rebate_pct / 100, 2)
+    return {"income": own, "test_income": test, "bounds": bounds, "tier": tier, "rate": rate, "exempt_low": exempt_low,
+            "surcharge": surcharge, "full_year": full_year, "rebate_pct": rebate_pct, "rebate": rebate,
+            "net_premium": round(max(0.0, premium) - rebate, 2)}

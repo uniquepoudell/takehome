@@ -14,6 +14,7 @@ SC = RATES["super_caps"]
 GS = RATES["govt_super"]
 PY = RATES["prior_years"]["2025-26"]
 SW = WORK["student_work"]
+MLS = RATES["mls"]
 
 
 def money2(v: float) -> str:
@@ -29,6 +30,14 @@ def field(id_, label, value, suffix="", kind="number", step="any"):
             f'{f"<small>{suffix}</small>" if suffix else ""}</label>')
 
 
+def _tier_range(b, t: int) -> str:
+    if t == 0:
+        return f"${b[0]:,} or less"
+    if t == 3:
+        return f"${b[2] + 1:,} or more"
+    return f"${b[t - 1] + 1:,} to ${b[t]:,}"
+
+
 def tool_box(tool: str, inner: str) -> str:
     return f'<form class="calc tool" data-tool="{tool}" onsubmit="return false">{inner}<div class="tool-out" aria-live="polite"></div></form>'
 
@@ -42,6 +51,7 @@ TOOLS = [
     ("salary-packaging", "Salary packaging calculator (hospitals and charities)", "How much more you take home by salary packaging at a hospital, ambulance service or charity."),
     ("super-calculator", "Super, salary sacrifice and co-contribution calculator", "Project your super to retirement, check the concessional cap, see what salary sacrifice costs, and check LISTO and the government co-contribution."),
     ("tax-refund", "Tax refund estimator (2025-26 and 2026-27)", "Estimate your tax refund or tax bill: tax on your taxable income vs tax withheld, with deductions, HELP and the new $1,000 standard deduction."),
+    ("medicare-levy-surcharge", "Medicare levy surcharge and private health rebate calculator", "Will you pay the Medicare levy surcharge? See your MLS tier, the surcharge, your private health insurance rebate, and whether hospital cover costs less than the surcharge."),
     ("student-work-hours", "Student visa work hours and pay planner (48 hours a fortnight)", "Check your roster against the 48-hours-a-fortnight student visa limit and see what you earn and take home in a year, with unlimited hours in course breaks."),
     ("pay-converter", "Hourly, weekly, fortnightly and yearly pay converter", "Convert an hourly rate to weekly, fortnightly, monthly and yearly pay, and back."),
 ]
@@ -126,9 +136,39 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <ul><li><strong>The $1,000 standard deduction:</strong> the ATO says the standard deduction for work-related expenses of up to ${RATES["standard_deduction"]:,} (also called the $1,000 instant tax deduction) does not apply to 2025-26 returns and first applies in the 2026-27 return you lodge from July 2027. We use it when it is more than the work expenses you type in. Check the ATO for who can use it.</li>
 <li><strong>Work expenses:</strong> you must have spent the money yourself and not been reimbursed, it must relate directly to earning your income, and you need a record to prove it.</li>
 <li><strong>Why people get a bill:</strong> two jobs both claiming the tax-free threshold, side income with no tax taken out, or a HELP debt you didn't tell your employer about.</li>
-<li><strong>Not included:</strong> private health insurance rebate and Medicare levy surcharge, family and spouse thresholds, capital gains, rental income or losses, reportable fringe benefits and super for HELP, the seniors offset, and part-year residency.</li></ul>
+<li><strong>Not included:</strong> private health insurance rebate and Medicare levy surcharge (check those with the <a href="medicare-levy-surcharge.html">MLS and rebate calculator</a>), family and spouse thresholds, capital gains, rental income or losses, reportable fringe benefits and super for HELP, the seniors offset, and part-year residency.</li></ul>
 <p class="small muted">General information, not tax advice. Your actual result comes from the ATO when you lodge. Lodge free through myTax in myGov, or use a registered tax agent.</p>
 {sources(RATES["refund_sources"])}""",
+        "medicare-levy-surcharge": f"""<h1>Medicare levy surcharge calculator: should you get private hospital cover?</h1>
+<p class="lead">If you earn over ${MLS["years"][RATES["year"]]["single"][0]:,} (single) or ${MLS["years"][RATES["year"]]["family"][0]:,} (family) in {RATES["year"]} and don't hold private hospital cover, the ATO adds a Medicare levy surcharge (MLS) of 1% to 1.5% at tax time. Enter your figures to see your tier, the surcharge, your private health insurance rebate, and whether a basic hospital policy would cost you less.</p>
+{tool_box("mls", '<div class="row"><label class="field"><span>Income year</span><select id="year">' + "".join(f'<option value="{y}"{" selected" if y == RATES["year"] else ""}>{y}</option>' for y in MLS["years"]) + '</select></label>'
+  + '<label class="field"><span>Family status</span><select id="status"><option value="single">Single (no spouse or dependent children)</option><option value="family">Family (spouse or dependent children)</option></select></label>'
+  + field("kids", "Dependent children", 0, "Under 21, or 21-24 and a full-time student") + field("taxable", "Your taxable income ($)", 110000)
+  + field("rfb", "Reportable fringe benefits ($)", 0, "On your income statement") + field("rsc", "Reportable super contributions ($)", 0, "Salary sacrifice + personal deductible")
+  + field("invloss", "Net investment losses ($)", 0, "Rental and share losses") + field("spouse", "Spouse's income for MLS purposes ($)", 0, "Families only")
+  + field("days", "Days without hospital cover", 365, "365 = the whole year") + '<label class="field"><span>Oldest person on the policy</span><select id="age"><option value="u65">Under 65</option><option value="65">65 to 69</option><option value="70">70 or over</option></select></label>'
+  + field("premium", "Hospital cover premium for a year ($)", 1500, "Before the rebate: use a real quote") + '</div>')}
+<h2>Medicare levy surcharge thresholds and rates</h2>
+<div class="tablewrap"><table class="result"><thead><tr><th>Tier</th><th>MLS rate</th>""" + "".join(f'<th>Single {y}</th><th>Family {y}</th>' for y in MLS["years"]) + f"""</tr></thead><tbody>
+""" + "".join(f'<tr><th>{"Base tier" if t == 0 else f"Tier {t}"}</th><td>{MLS["rates"][t] * 100:g}%</td>' + "".join(
+    f'<td>{_tier_range(Y["single"], t)}</td><td>{_tier_range(Y["family"], t)}</td>' for Y in MLS["years"].values()) + "</tr>" for t in range(4)) + f"""
+</tbody></table></div>
+<p class="small">Family thresholds go up by ${MLS["child_add"]:,} for each dependent child after the first. The same tiers set your private health insurance rebate.</p>
+<h2>Private health insurance rebate from 1 April 2026</h2>
+<div class="tablewrap"><table class="result"><thead><tr><th>Oldest person covered</th><th>Base tier</th><th>Tier 1</th><th>Tier 2</th><th>Tier 3</th></tr></thead><tbody>
+""" + "".join(f'<tr><th>{lab}</th>' + "".join(f"<td>{v:.3f}%</td>" for v in MLS["years"][RATES["year"]]["rebate_jul_mar"][k]) + "</tr>" for k, lab in (("u65", "Under 65"), ("65", "65 to 69"), ("70", "70 or over"))) + f"""
+</tbody></table></div>
+<p class="small">These rates apply from 1 April 2026 to 31 March 2027. The ATO publishes the rates from 1 April 2027 in March 2027; until then we use the same rates for April to June 2027. The rebate usually comes off your premium, or you claim it in your tax return.</p>
+<h2>Good to know</h2>
+<ul><li><strong>Income for MLS purposes</strong> is your taxable income plus reportable fringe benefits, reportable super contributions (salary sacrifice and personal deductible contributions) and net investment losses. Families add the spouse's income too. So salary sacrificing or negative gearing doesn't get you under the threshold.</li>
+<li><strong>The surcharge itself</strong> is charged on your taxable income plus reportable fringe benefits, only for the days you (and your spouse and dependants) had no appropriate hospital cover.</li>
+<li><strong>Appropriate cover</strong> means private patient hospital cover with an excess of ${MLS["excess"][0]:,} or less for a one-person policy, or ${MLS["excess"][1]:,} or less for other policies. Extras (general) cover alone doesn't count.</li>
+<li><strong>Low-income spouse:</strong> in a family, you don't pay the surcharge if your own income for MLS purposes is at or under the Medicare levy low-income threshold (${RATES["prior_years"]["2025-26"]["medicare"]["low"]:,} for 2025-26), even when the family total is over the threshold.</li>
+<li><strong>Visa holders:</strong> if you aren't entitled to Medicare (for example many temporary visa holders) and you get a Medicare levy exemption, you are also exempt from the surcharge for those days. Many student and work visas require overseas student or visitor health cover instead. Check the ATO's Medicare levy exemption categories (M1) for your situation.</li>
+<li><strong>Not included:</strong> changes in family status during the year, family trust distribution amounts, exempt foreign employment income, Lifetime Health Cover loading and the age-based discount on premiums.</li></ul>
+<p>See your whole tax position with the <a href="tax-refund.html">tax refund estimator</a>, or what you take home each pay with the <a href="{up}index.html">take-home pay calculator</a>.</p>
+<p class="small muted">General information, not tax or financial advice. Figures checked on the ATO pages below on {MLS["checked"]}. The ATO works out your surcharge from your tax return. Compare hospital policies on the government's privatehealth.gov.au site.</p>
+{sources(RATES["mls_sources"])}""",
         "student-work-hours": f"""<h1>Student visa work hours and pay planner</h1>
 <p class="lead">On a student visa (subclass 500) you can work up to {SW["limit_fortnight"]} hours a fortnight while your course is in session, and unlimited hours in scheduled course breaks. Enter your roster to check it against the limit and see what a year of part-time work pays after tax.</p>
 <script>window.STUDENT_LIMIT={SW["limit_fortnight"]};window.NMW_CASUAL={MW["casual_hourly"]};</script>
