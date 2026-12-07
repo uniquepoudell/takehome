@@ -231,6 +231,43 @@
       if (notes.length) out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
       return out;
     },
+    novated: function (f) {
+      var N = R.novated, PR = N.ev_proposal, salary = Math.max(0, n(f, "salary")), price = Math.max(0, n(f, "price"));
+      var ev = $(f, "car") === "ev", after = $(f, "start") === "after", years = Math.min(5, Math.max(1, Math.round(n(f, "years")) || 3));
+      var rate = Math.max(0, n(f, "rate")) / 100, rgst = Math.max(0, n(f, "running")), rego = Math.max(0, n(f, "rego")), fees = Math.max(0, n(f, "fees"));
+      var kind = $(f, "kind") || "resident", help = $(f, "help") === "yes", m = years * 12;
+      function pmt(pv, fv, r, k) { r = r / 12; return r <= 0 ? (pv - fv) / k : (pv - fv / Math.pow(1 + r, k)) * r / (1 - Math.pow(1 + r, -k)); }
+      var gstCredit = Math.min(price, N.car_limit) / 11, financed = price - gstCredit, residual = financed * N.residual_pct[String(years)] / 100;
+      var monthly = pmt(financed, residual, rate, m), lease = monthly * 12, running = rgst / 1.1 + rego + fees / 1.1, cost = lease + running;
+      var eligible = ev && price <= N.lct_fuel_efficient, srate = !eligible ? N.statutory : (!after ? 0 : (price <= PR.full_cap ? 0 : PR.rate_over));
+      var tv = price * srate, post = Math.min(tv, cost * 1.1), pre = cost - post / 1.1, rfb = 0;
+      if (eligible && srate === 0) { var nv = price * N.statutory; rfb = nv > N.rfb_threshold ? Math.round(nv * N.gross_up_2 * 100) / 100 : 0; }
+      var b = P.calculate(R, salary, kind, help), nt = Math.max(0, salary - pre), c = P.calculate(R, nt, kind, false);
+      var hl = help ? P.helpRepay(R, nt + rfb) : 0, net = c.net - hl - post, leaseCost = b.net - net, saved = b.total_tax - (c.total_tax + hl);
+      var loanCost = pmt(price, residual * 1.1, rate, m) * 12 + rgst + rego, saving = loanCost - leaseCost;
+      var out = big(fmt.format(saving), saving >= 0 ? "a year better off than buying the same car with a loan from after-tax pay (" + fmt0.format(saving * years) + " over " + years + " years)" : "a year worse off than a loan from after-tax pay");
+      var rows = [["Monthly lease finance payment (ex-GST)", fmt.format(monthly)],
+        ["Yearly lease + running costs (ex-GST)", fmt.format(cost)],
+        ["Taken from pre-tax pay", fmt.format(pre)]];
+      if (post) rows.push(["Taken from after-tax pay (employee contribution, cancels FBT)", fmt.format(post)]);
+      rows.push(["Tax" + (help ? ", Medicare and HELP" : " and Medicare") + " saved a year", fmt.format(saved)],
+        ["Take-home pay a year: before → with lease", fmt0.format(b.net) + " → " + fmt0.format(net)],
+        ["Real yearly cost of the car to you", fmt.format(leaseCost)],
+        ["Same car with a loan + running costs from after-tax pay", fmt.format(loanCost)],
+        ["Residual (balloon) at the end, incl. GST", fmt.format(residual * 1.1)]);
+      if (rfb) rows.push(["Reportable fringe benefit on your income statement", fmt.format(rfb)]);
+      out += table(rows, ["Yearly estimate", ""]);
+      var notes = [];
+      if (ev && !eligible) notes.push("At " + fmt0.format(price) + " the car is over the " + fmt0.format(N.lct_fuel_efficient) + " luxury car tax threshold for fuel-efficient vehicles, so the electric car exemption can't apply. We used the normal 20% FBT rate.");
+      if (eligible && !after) notes.push("This electric car is exempt from FBT, so the whole cost comes out of pre-tax pay. The exempt benefit still shows on your income statement as a reportable fringe benefit: it counts for HELP repayments, the Medicare levy surcharge, and some government payments and tests, but you pay no income tax on it.");
+      if (eligible && after) notes.push("For leases from " + PR.from + " we use the announced rules (" + PR.status + "): no FBT for electric cars costing " + fmt0.format(PR.full_cap) + " or less, a 15% FBT rate above that. Existing leases won't be affected. Check the law before you sign.");
+      if (srate > 0) notes.push("Without your after-tax contribution your employer would owe about " + fmt0.format(tv * N.gross_up_1 * N.fbt_rate) + " in FBT a year. Paying " + fmt0.format(post) + " from after-tax pay (the employee contribution method) brings the FBT to $0; most providers set it up this way.");
+      if (fees) notes.push("The loan comparison has no provider fees, so fees count against the lease.");
+      notes.push("At the end you can pay the " + fmt0.format(residual * 1.1) + " residual from your own money, refinance it, or trade the car in. The saving above doesn't include it because the loan has the same balloon.");
+      if (kind !== "resident") notes.push("On a temporary visa, ask your employer and the provider if you can get a novated lease, and what happens to it if your job or visa ends before the lease does.");
+      out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+      return out;
+    },
     student: function (f) {
       var lim = (window.STUDENT_LIMIT || 48), rate = Math.max(0, n(f, "rate")), w1 = Math.max(0, n(f, "w1")), w2 = Math.max(0, n(f, "w2"));
       var research = $(f, "course") === "research", kind = $(f, "kind") || "resident";

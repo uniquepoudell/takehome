@@ -38,6 +38,23 @@
         "rebate_apr_jun": null}
     }
   },
+  "novated": {
+    "_note": "Novated lease calculator. FBT figures are for the FBT year 1 April 2026 to 31 March 2027 (ATO FBT rates page, updated 20 May 2026). Car limit and LCT threshold change each 1 July (ATO). Residual % from ATO ID 2002/1004 (cited on the ATO car leasing page). EV proposal = 2026-27 Budget measure, NOT yet law (ATO new legislation page, updated 3 Nov 2026): recheck and switch to law when passed.",
+    "checked": "2026-12-07", "fbt_year": "1 April 2026 to 31 March 2027", "fbt_rate": 0.47, "gross_up_1": 2.0802, "gross_up_2": 1.8868,
+    "statutory": 0.20, "rfb_threshold": 2000, "car_limit": 69883, "lct_fuel_efficient": 91661, "lct_other": 80809,
+    "residual_pct": {"1": 65.63, "2": 56.25, "3": 46.88, "4": 37.50, "5": 28.13},
+    "ev_proposal": {"from": "1 April 2027", "full_cap": 75000, "rate_over": 0.15, "permanent_from": "1 April 2029", "status": "announced in the 2026-27 Budget, not yet law"}
+  },
+  "novated_sources": [
+    ["ATO: electric cars exemption", "https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/fringe-benefits-tax/types-of-fringe-benefits/fbt-on-cars-other-vehicles-parking-and-tolls/electric-cars-exemption"],
+    ["ATO: electric car discount, more sustainable FBT treatment of electric cars (not yet law)", "https://www.ato.gov.au/about-ato/new-legislation/in-detail/businesses/electric-car-discount-more-sustainable-fbt-treatment-of-electric-cars"],
+    ["ATO: taxable value of a car fringe benefit (statutory formula)", "https://ato.gov.au/Business/Fringe-benefits-tax/Types-of-fringe-benefits/FBT-on-cars,-other-vehicles,-parking-and-tolls/Cars-and-FBT/Taxable-value-of-a-car-fringe-benefit"],
+    ["ATO: car leasing and FBT (residual values)", "https://www.ato.gov.au/Business/Fringe-benefits-tax/Types-of-fringe-benefits/FBT-on-cars,-other-vehicles,-parking-and-tolls/Cars-and-FBT/Car-leasing-and-FBT"],
+    ["ATO: FBT rates and thresholds", "https://www.ato.gov.au/tax-rates-and-codes/fringe-benefits-tax-rates-and-thresholds"],
+    ["ATO: luxury car tax rate and thresholds", "https://www.ato.gov.au/tax-rates-and-codes/luxury-car-tax-rate-and-thresholds"],
+    ["ATO: car thresholds from 1 July 2026 (car limit)", "https://www.ato.gov.au/businesses-and-organisations/small-business-newsroom/car-thresholds-from-1-july"],
+    ["Treasurer: fairer tax treatment to encourage affordable EVs (5 May 2026)", "https://ministers.treasury.gov.au/ministers/jim-chalmers-2022/media-releases/fairer-tax-treatment-encourage-affordable-evs"]
+  ],
   "mls_sources": [
     ["ATO: Medicare levy surcharge income, thresholds and rates", "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy-surcharge/medicare-levy-surcharge-income-thresholds-and-rates"],
     ["ATO: income thresholds and rates for the private health insurance rebate", "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/private-health-insurance-rebate/income-thresholds-and-rates-for-the-private-health-insurance-rebate"],
