@@ -530,6 +530,66 @@ console.log(out.innerHTML);
             assert "Check your numbers" not in res.stdout
 
 
+def test_novated_py():
+    near = lambda a, b, tol=0.01: abs(a - b) <= tol
+    ev = tax.novated(100000, 60000, ev=True, years=3, rate=0.08, running_gst=3000, rego=900)
+    assert ev["statutory_rate"] == 0 and ev["post"] == 0 and near(ev["pre"], ev["cost"])
+    assert near(ev["gst_credit"], 60000 / 11) and near(ev["residual"], (60000 - 60000 / 11) * 0.4688)
+    assert near(ev["rfb"], 60000 * 0.2 * 1.8868)
+    ice = tax.novated(100000, 60000, ev=False, years=3, rate=0.08, running_gst=3000, rego=900)
+    assert ice["taxable_value"] == 12000 and ice["post"] == 12000 and ice["rfb"] == 0
+    assert near(ice["pre"], ice["cost"] - 12000 / 1.1) and ev["saving"] > ice["saving"]
+    assert near(tax.novated(100000, 100000, ev=True)["gst_credit"], 69883 / 11)  # GST credit capped at car limit
+    assert tax.novated(150000, 95000, ev=True)["statutory_rate"] == 0.2  # over LCT fuel-efficient threshold
+    assert tax.novated(150000, 85000, ev=True, after_2027=True)["statutory_rate"] == 0.15
+    assert tax.novated(150000, 70000, ev=True, after_2027=True)["statutory_rate"] == 0
+    # zero interest: payments just repay the financed amount down to the residual
+    z = tax.novated(80000, 44000, years=4, rate=0)
+    assert near(z["monthly"] * 48, z["financed"] - z["residual"], 0.5)
+
+
+def test_novated_page_and_js():
+    if not shutil.which("node"):
+        print("skip test_novated_page_and_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+window.RATES = JSON.parse(process.argv[2]);
+window.PayCalc = require(process.argv[5]);
+var vals = JSON.parse(process.argv[4]);
+var out = {};
+var form = {getAttribute: function () { return "novated"; }, addEventListener: function () {},
+  querySelector: function (s) { if (s === ".tool-out") return out; return {value: vals[s.slice(1)]}; }};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 || s.indexOf("phpay") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[3]);
+console.log(out.innerHTML);
+"""
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "novated-lease.html").read_text()
+        assert 'data-tool="novated"' in html and "electric-cars-exemption" in html and "not yet law" in html and "$91,661" in html
+        assert "46.88%" in html and "$69,883" in html
+        assert "tools/novated-lease.html" in (Path(d) / "pay" / "index.html").read_text()
+        assert "novated-lease.html" in (Path(d) / "pay" / "tools" / "salary-packaging.html").read_text()
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        assert "novated_sources" not in rates
+        f = Path(d) / "t.js"; f.write_text(js)
+        cases = [dict(salary=100000, price=60000, car="ev"),
+                 dict(salary=100000, price=60000, car="ice", years=5, rate=7.5),
+                 dict(salary=150000, price=85000, car="ev", start="after", fees=400),
+                 dict(salary=90000, price=50000, car="ev", help="yes", years=2),
+                 dict(salary=180000, price=98000, car="ev", kind="foreign")]
+        for c in cases:
+            vals = {"salary": "0", "price": "0", "car": "ev", "start": "before", "years": "3", "rate": "8", "running": "3000", "rego": "900", "fees": "0", "kind": "resident", "help": "no"}
+            vals.update({k: str(v) for k, v in c.items()})
+            res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "tools.js"), json.dumps(vals), str(HERE / "static" / "calc.js")], capture_output=True, text=True)
+            assert res.returncode == 0, res.stderr
+            r = tax.novated(c["salary"], c["price"], ev=c["car"] == "ev", after_2027=c.get("start") == "after", years=c.get("years", 3), rate=c.get("rate", 8) / 100,
+                            running_gst=3000, rego=900, fees=c.get("fees", 0), kind=c.get("kind", "resident"), has_help=c.get("help") == "yes")
+            for k in ("monthly", "pre", "lease_cost", "loan_cost"):
+                assert f"${r[k]:,.2f}" in res.stdout, (c, k, r[k], res.stdout[:600])
+            assert "Check your numbers" not in res.stdout
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
