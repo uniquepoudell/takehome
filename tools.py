@@ -15,6 +15,7 @@ GS = RATES["govt_super"]
 PY = RATES["prior_years"]["2025-26"]
 SW = WORK["student_work"]
 MLS = RATES["mls"]
+NOV = RATES["novated"]
 
 
 def money2(v: float) -> str:
@@ -52,6 +53,7 @@ TOOLS = [
     ("super-calculator", "Super, salary sacrifice and co-contribution calculator", "Project your super to retirement, check the concessional cap, see what salary sacrifice costs, and check LISTO and the government co-contribution."),
     ("tax-refund", "Tax refund estimator (2025-26 and 2026-27)", "Estimate your tax refund or tax bill: tax on your taxable income vs tax withheld, with deductions, HELP and the new $1,000 standard deduction."),
     ("medicare-levy-surcharge", "Medicare levy surcharge and private health rebate calculator", "Will you pay the Medicare levy surcharge? See your MLS tier, the surcharge, your private health insurance rebate, and whether hospital cover costs less than the surcharge."),
+    ("novated-lease", "Novated lease calculator (electric car FBT exemption)", "See what a novated lease saves you: pre-tax and after-tax deductions, FBT, the electric car exemption and the 2027 changes, and a comparison with a car loan."),
     ("student-work-hours", "Student visa work hours and pay planner (48 hours a fortnight)", "Check your roster against the 48-hours-a-fortnight student visa limit and see what you earn and take home in a year, with unlimited hours in course breaks."),
     ("pay-converter", "Hourly, weekly, fortnightly and yearly pay converter", "Convert an hourly rate to weekly, fortnightly, monthly and yearly pay, and back."),
 ]
@@ -97,6 +99,7 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <h2>How it works</h2>
 <ul><li>Hospitals and ambulance services: up to ${WORK["salary_packaging"]["caps"]["hospital"]["taxable"]:,} a year tax-free (a ${WORK["salary_packaging"]["caps"]["hospital"]["grossed"]:,} grossed-up cap).</li>
 <li>Charities (PBIs) and health promotion charities: up to ${WORK["salary_packaging"]["caps"]["pbi"]["taxable"]:,} a year (${WORK["salary_packaging"]["caps"]["pbi"]["grossed"]:,} grossed-up).</li>
+<li>Packaging a car? See the <a href="novated-lease.html">novated lease calculator</a> (electric cars can be FBT-free).</li>
 <li>Meal entertainment and holiday accommodation can be packaged on top, up to a separate ${WORK["salary_packaging"]["meal_entertainment_grossed"]:,} grossed-up cap.</li>
 <li>The packaged amount appears on your income statement as a reportable fringe benefit. It doesn't change your income tax, but it counts for HELP repayments, some government payments and the Medicare levy surcharge.</li></ul>
 {sources(WORK["salary_packaging"]["sources"])}""",
@@ -169,6 +172,41 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <p>See your whole tax position with the <a href="tax-refund.html">tax refund estimator</a>, or what you take home each pay with the <a href="{up}index.html">take-home pay calculator</a>.</p>
 <p class="small muted">General information, not tax or financial advice. Figures checked on the ATO pages below on {MLS["checked"]}. The ATO works out your surcharge from your tax return. Compare hospital policies on the government's privatehealth.gov.au site.</p>
 {sources(RATES["mls_sources"])}""",
+        "novated-lease": f"""<h1>Novated lease calculator: electric car FBT exemption and 2027 changes</h1>
+<p class="lead">A novated lease lets your employer pay for a car and its running costs out of your pre-tax salary. For an eligible electric car there is no fringe benefits tax (FBT), so the whole cost comes out before tax. Enter your salary and the car to see your pre-tax and after-tax deductions, the tax you save, and how it compares with paying for the same car with a loan.</p>
+{tool_box("novated", '<div class="row">' + field("salary", "Your yearly salary before tax ($)", 100000)
+  + '<label class="field"><span>Car</span><select id="car"><option value="ev">Electric (battery or hydrogen fuel cell)</option><option value="ice">Petrol, diesel, hybrid or plug-in hybrid</option></select></label>'
+  + field("price", "Car price incl. GST ($)", 60000, "Excluding rego and stamp duty")
+  + '<label class="field"><span>Lease starts</span><select id="start"><option value="before">Before 1 April 2027</option><option value="after">From 1 April 2027 (announced rules)</option></select></label>'
+  + '<label class="field"><span>Lease term</span><select id="years">' + "".join(f'<option value="{y}"{" selected" if y == 3 else ""}>{y} year{"s" if y > 1 else ""} (residual {NOV["residual_pct"][str(y)]:.2f}%)</option>' for y in range(1, 6)) + '</select></label>'
+  + field("rate", "Interest rate (% a year)", 8, "From your quote") + field("running", "Running costs a year with GST ($)", 3000, "Charging or fuel, servicing, tyres, insurance")
+  + field("rego", "Registration a year ($)", 900, "Treated as GST-free") + field("fees", "Provider fees a year ($)", 0, "Management or admin fees")
+  + '<label class="field"><span>Residency for tax</span><select id="kind"><option value="resident">Resident</option><option value="whm">Working holiday maker</option><option value="foreign">Foreign resident</option></select></label>'
+  + '<label class="field"><span>HELP or student loan?</span><select id="help"><option value="no">No</option><option value="yes">Yes</option></select></label></div>')}
+<h2>Electric car FBT exemption: who gets it</h2>
+<p>Under the ATO's electric cars exemption your employer pays no FBT on a car (and its running costs) when all of these are true:</p>
+<ul><li>it is a zero or low emissions vehicle (battery electric or hydrogen fuel cell);</li>
+<li>it was first held and used on or after 1 July 2022;</li>
+<li>it is used by a current employee or their family; and</li>
+<li>luxury car tax has never been payable on it: the value must be under the LCT threshold for fuel-efficient vehicles, ${NOV["lct_fuel_efficient"]:,} in 2026-27.</li></ul>
+<p>Plug-in hybrids stopped qualifying from 1 April 2025, except under arrangements already in place, which can keep the exemption in some conditions (see the ATO page).</p>
+<h2>The 2027 changes (announced, not yet law)</h2>
+<div class="tablewrap"><table class="result"><thead><tr><th>Lease starts</th><th>Electric car costing ${NOV["ev_proposal"]["full_cap"]:,} or less</th><th>Over ${NOV["ev_proposal"]["full_cap"]:,}, under the LCT threshold</th></tr></thead><tbody>
+<tr><th>Before 1 April 2027</th><td>No FBT</td><td>No FBT</td></tr>
+<tr><th>1 April 2027 to 31 March 2029</th><td>No FBT (0% rate)</td><td>25% less FBT (15% statutory rate)</td></tr>
+<tr><th>From 1 April 2029</th><td colspan="2">25% less FBT for all electric cars under the LCT threshold</td></tr>
+</tbody></table></div>
+<p class="small">From the 2026-27 Budget (5 May 2026). The ATO says this measure is not yet law and that existing leases won't be affected. We will update this page when it passes.</p>
+<h2>How the numbers work</h2>
+<ul><li><strong>GST:</strong> the car is bought without GST (the credit is capped at one-eleventh of the ${NOV["car_limit"]:,} car limit for 2026-27), and lease payments and running costs come out of your pay without GST. Registration has little or no GST, so we treat it as GST-free.</li>
+<li><strong>Residual (balloon):</strong> the ATO sets a minimum residual value by lease term (for example {NOV["residual_pct"]["3"]:.2f}% for 3 years). You pay it, plus GST, at the end to keep the car, or refinance it or trade the car in.</li>
+<li><strong>Petrol, diesel and hybrid cars:</strong> FBT uses the statutory formula: {NOV["statutory"] * 100:.0f}% of the car's base value (price including GST, excluding rego and stamp duty) each year. Most leases use the employee contribution method: you pay that amount from after-tax pay, which brings the FBT to $0, and the rest comes from pre-tax pay. The FBT rate is {NOV["fbt_rate"] * 100:.0f}% with a {NOV["gross_up_1"]} gross-up ({NOV["fbt_year"]}).</li>
+<li><strong>Reportable fringe benefits:</strong> an exempt electric car still appears on your income statement (taxable value times {NOV["gross_up_2"]}). You pay no tax on it, but it counts toward HELP repayments, the <a href="medicare-levy-surcharge.html">Medicare levy surcharge</a>, and some family and super tests.</li>
+<li><strong>The comparison:</strong> a car loan at the same interest rate and term with the same balloon, plus running costs including GST, all paid from after-tax pay.</li>
+<li><strong>Not included:</strong> stamp duty and on-road costs, days the car isn't available, Division 293, how a lower taxable income changes government payments, and tax on any car allowance you give up.</li></ul>
+<p>Compare packaging everyday bills with the <a href="salary-packaging.html">salary packaging calculator</a>, or see your pay after tax with the <a href="{up}index.html">take-home pay calculator</a>.</p>
+<p class="small muted">General information, not financial or tax advice. Lease quotes differ: check yours, and read the provider's fees. Figures checked on the ATO pages below on {NOV["checked"]}.</p>
+{sources(RATES["novated_sources"])}""",
         "student-work-hours": f"""<h1>Student visa work hours and pay planner</h1>
 <p class="lead">On a student visa (subclass 500) you can work up to {SW["limit_fortnight"]} hours a fortnight while your course is in session, and unlimited hours in scheduled course breaks. Enter your roster to check it against the limit and see what a year of part-time work pays after tax.</p>
 <script>window.STUDENT_LIMIT={SW["limit_fortnight"]};window.NMW_CASUAL={MW["casual_hourly"]};</script>

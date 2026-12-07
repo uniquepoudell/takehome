@@ -137,3 +137,65 @@ def mls(year: str, family: bool, taxable: float, rfb: float = 0.0, super_contrib
     return {"income": own, "test_income": test, "bounds": bounds, "tier": tier, "rate": rate, "exempt_low": exempt_low,
             "surcharge": surcharge, "full_year": full_year, "rebate_pct": rebate_pct, "rebate": rebate,
             "net_premium": round(max(0.0, premium) - rebate, 2)}
+
+
+def _pmt(principal: float, balloon: float, annual_rate: float, months: int) -> float:
+    """Monthly repayment (in arrears) that pays principal down to a balloon after `months`."""
+    r = annual_rate / 12
+    if r <= 0:
+        return (principal - balloon) / months
+    return (principal - balloon / (1 + r) ** months) * r / (1 - (1 + r) ** -months)
+
+
+def novated(salary: float, price: float, ev: bool = True, after_2027: bool = False, years: int = 3, rate: float = 0.08,
+            running_gst: float = 0.0, rego: float = 0.0, fees: float = 0.0, kind: str = "resident", has_help: bool = False) -> dict:
+    """Novated lease estimate (general model, ATO facts in RATES['novated']).
+    - Car: financier claims GST credit on the price up to the car limit; lease finances the rest.
+      Residual = ATO minimum % of the financed amount; buying it out at the end costs residual + GST.
+    - Yearly package cost ex-GST = 12 monthly lease payments + running costs / 1.1 + rego (no GST) + fees / 1.1.
+    - FBT: statutory formula taxable value = price x rate (20%; 0% for an exempt EV; announced: 0% for EVs <= $75k
+      and 15% above from 1 Apr 2027, not yet law). Employee contribution method: a post-tax contribution equal to the
+      taxable value (GST-inclusive) cancels the FBT; the rest of the cost comes out of pre-tax salary.
+    - Exempt EV: reportable fringe benefit = notional 20% taxable value x type 2 gross-up (when over $2,000);
+      it counts for HELP repayment income."""
+    N = RATES["novated"]
+    price = max(0.0, price)
+    years = min(5, max(1, int(years)))
+    gst_credit = min(price, N["car_limit"]) / 11
+    financed = price - gst_credit
+    residual = financed * N["residual_pct"][str(years)] / 100
+    monthly = _pmt(financed, residual, rate, years * 12)
+    lease = monthly * 12
+    running = max(0.0, running_gst) / 1.1 + max(0.0, rego) + max(0.0, fees) / 1.1
+    cost = lease + running
+    eligible_ev = ev and price <= N["lct_fuel_efficient"]
+    P = N["ev_proposal"]
+    if not eligible_ev:
+        srate = N["statutory"]
+    elif not after_2027:
+        srate = 0.0
+    else:
+        srate = 0.0 if price <= P["full_cap"] else P["rate_over"]
+    taxable_value = price * srate
+    post = min(taxable_value, cost * 1.1)
+    pre = cost - post / 1.1
+    rfb = 0.0
+    if eligible_ev and srate == 0.0:
+        notional = price * N["statutory"]
+        rfb = round(notional * N["gross_up_2"], 2) if notional > N["rfb_threshold"] else 0.0
+    base = calculate(salary, kind, has_help)
+    new_taxable = max(0.0, salary - pre)
+    c = calculate(new_taxable, kind, False)
+    help_ = help_repayment(new_taxable + rfb) if has_help else 0.0
+    net = c["net"] - help_ - post
+    lease_cost = base["net"] - net  # drop in yearly take-home pay
+    tax_saved = base["total_tax"] - (c["total_tax"] + help_)
+    loan = _pmt(price, residual * 1.1, rate, years * 12) * 12
+    loan_cost = loan + max(0.0, running_gst) + max(0.0, rego)
+    return {"gst_credit": round(gst_credit, 2), "financed": round(financed, 2), "residual": round(residual, 2),
+            "residual_gst": round(residual * 1.1, 2), "monthly": round(monthly, 2), "cost": round(cost, 2),
+            "eligible_ev": eligible_ev, "statutory_rate": srate, "taxable_value": round(taxable_value, 2),
+            "fbt_without_ecm": round(taxable_value * N["gross_up_1"] * N["fbt_rate"], 2),
+            "pre": round(pre, 2), "post": round(post, 2), "rfb": rfb, "net_before": base["net"], "net_after": round(net, 2),
+            "lease_cost": round(lease_cost, 2), "tax_saved": round(tax_saved, 2), "loan_cost": round(loan_cost, 2),
+            "saving": round(loan_cost - lease_cost, 2), "term_saving": round((loan_cost - lease_cost) * years, 2)}
