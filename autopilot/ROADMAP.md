@@ -5,7 +5,7 @@
 - [ ] SCHADS, Nurses, Aged care, Childcare: clearer labels for pay point tables, then turn on their level pages (remove from LEVEL_SKIP in awards.py)
 - [ ] Super: personal deductible contributions (notice of intent) in the super calculator; index co-contribution thresholds in the projection
 - [ ] Tax refund v2: add MLS and rebate (logic now in tax.mls / tools.js mls) into the refund estimate, spouse/family Medicare thresholds, reportable fringe benefits and super for HELP
-- [ ] Novated lease calculator (EV FBT exemption)
+- [ ] Novated lease v2: watch the EV FBT bill (Treasury Laws Amendment (Tax Reform No. 4) Bill 2026), then update rates.json `novated.ev_proposal`; add Medicare levy surcharge impact of the reportable benefit
 - [ ] Pay rise calculator and "pay increase from 1 July" pages per award
 - [ ] Manufacturing apprentice rates (clause 21: $ per stage by school year completed, 4 column pairs; parser skips it today) and adult apprentice rates (21+) for all awards
 - [ ] Apprentice dollar rates where the award gives only % (needs each award's "standard rate" definition, e.g. Retail Level 4, Electrical grade 5)
@@ -15,6 +15,7 @@
 - [ ] Email "pay rate change" alerts (needs owner to pick a newsletter tool)
 
 ## Done
+- 2026-12-07: novated lease calculator (/tools/novated-lease.html): EV FBT exemption (LCT fuel-efficient threshold check), announced 1 April 2027 changes as an option ($75k cap, 15% rate above; NOT yet law, switch to law when the bill passes), employee contribution method for petrol/hybrid cars, GST credit capped at the car limit, ATO minimum residuals, reportable fringe benefit counted for HELP, comparison with a car loan; figures in rates.json `novated` (car limit and LCT threshold roll forward each July, FBT rates each April)
 - 2026-12-06: Medicare levy surcharge and private health rebate calculator (/tools/medicare-levy-surcharge.html): MLS tier from income for MLS purposes (taxable + RFB + reportable super + net investment losses, + spouse for families, +$1,500 per child after the first), surcharge prorated by days without cover, low-income spouse exemption, rebate % by age blended Jul-Mar/Apr-Jun, cover-vs-surcharge comparison; 2025-26 and 2026-27 figures in rates.json `mls` (add next year each July; 1 April 2027 rebate rates due March 2027)
 - 2026-12-05: public holidays hub (/public-holidays/) + 8 state pages: rest of 2026 and all of 2027 from the FWO national lists (holidays.json; add 2028 when FWO publishes it, fill VIC AFL Grand Final Friday 2027 when announced), Christmas/New Year table by state, public holiday pay calculator (award % prefilled for 6 awards), award holiday rate examples, NES rights (FWO "not working on public holidays")
 - 2026-12-04: student visa work hours planner (/tools/student-work-hours.html): roster check against 48 hours a fortnight (warning when over; no limit for master's by research/doctorate), yearly pay with unlimited hours in breaks, resident/foreign tax, super; rules from Study Australia + Home Affairs in work.json `student_work` (recheck when Home Affairs changes student rules); linked from home and student tax guide
