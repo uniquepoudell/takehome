@@ -1,6 +1,6 @@
 # Roadmap (top = next)
 
-- [ ] Payslip checker v2: fill evening/night and overtime rates from award tables, Sunday by level for Fast food, casual columns for Restaurants, junior/apprentice base rate by age
+- [ ] Payslip checker v3: Sunday/public holiday overtime rows, cleaning (separate part-time column), security night 121.7%, apprentice base rate by year; level numbers for SCHADS/Nurses/Clubs pay points
 - [ ] Junior rates on the hub for job-specific tables (childcare L1-2, health support services, trolley collectors, storage % of grade 1)
 - [ ] SCHADS, Nurses, Aged care, Childcare: clearer labels for pay point tables, then turn on their level pages (remove from LEVEL_SKIP in awards.py)
 - [ ] Super: personal deductible contributions (notice of intent) in the super calculator; index co-contribution thresholds in the projection
@@ -15,6 +15,7 @@
 - [ ] Email "pay rate change" alerts (needs owner to pick a newsletter tool)
 
 ## Done
+- 2026-12-08: payslip checker v2: weekday evening/night rates (incl. Hospitality/Restaurant "+$2.95/$4.42 an hour" loadings), weekday overtime split into first N hours and after (9 awards), Sunday by level for Fast food, Restaurant casual columns by level, junior base rate by age from each award's junior table (9 awards); all read offline from awards.json penalty tables (awards.penalty_multipliers(a, level), level_no)
 - 2026-12-07: novated lease calculator (/tools/novated-lease.html): EV FBT exemption (LCT fuel-efficient threshold check), announced 1 April 2027 changes as an option ($75k cap, 15% rate above; NOT yet law, switch to law when the bill passes), employee contribution method for petrol/hybrid cars, GST credit capped at the car limit, ATO minimum residuals, reportable fringe benefit counted for HELP, comparison with a car loan; figures in rates.json `novated` (car limit and LCT threshold roll forward each July, FBT rates each April)
 - 2026-12-06: Medicare levy surcharge and private health rebate calculator (/tools/medicare-levy-surcharge.html): MLS tier from income for MLS purposes (taxable + RFB + reportable super + net investment losses, + spouse for families, +$1,500 per child after the first), surcharge prorated by days without cover, low-income spouse exemption, rebate % by age blended Jul-Mar/Apr-Jun, cover-vs-surcharge comparison; 2025-26 and 2026-27 figures in rates.json `mls` (add next year each July; 1 April 2027 rebate rates due March 2027)
 - 2026-12-05: public holidays hub (/public-holidays/) + 8 state pages: rest of 2026 and all of 2027 from the FWO national lists (holidays.json; add 2028 when FWO publishes it, fill VIC AFL Grand Final Friday 2027 when announced), Christmas/New Year table by state, public holiday pay calculator (award % prefilled for 6 awards), award holiday rate examples, NES rights (FWO "not working on public holidays")
