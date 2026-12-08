@@ -56,6 +56,7 @@ footer { border-top:1px solid var(--line); margin-top:40px; padding-top:8px; pad
 .tool .field input { width: 150px; } .tool .field select { max-width: 100%; font-size: 1rem; }
 .tool .row { margin-bottom: 8px; }
 .grid-hours { display:grid; gap:8px; margin:12px 0; }
+.hr-row[hidden] { display:none; }
 .hr-row { display:grid; grid-template-columns: minmax(120px, 1fr) 80px auto 80px auto; gap:8px; align-items:center; }
 .hr-row input { font:inherit; padding:6px 8px; border:2px solid var(--line); border-radius:8px; background:var(--bg); color:var(--text); width:100%; }
 .list { padding-left: 18px; } .list li { margin: 4px 0; }

@@ -205,7 +205,23 @@ def test_penalty_multipliers():
     assert r["sat"] == {"perm": 125.0, "casual": 150.0} and r["sun"]["perm"] == 150.0 and r["ph"]["casual"] == 250.0
     assert "sun" not in awards.penalty_multipliers(data["fast-food"])  # Sunday differs by level: left for the user
     assert awards.penalty_multipliers(data["restaurant"])["sun"]["casual"] is None  # two casual columns
-    assert awards.penalty_multipliers(data["clerks"]) == {}  # overtime tables only
+    assert awards.penalty_multipliers(data["clerks"]) == {"ot1": {"perm": 150.0, "casual": 175.0, "hrs": 2}, "ot2": {"perm": 200.0, "casual": 225.0}}
+    assert r["ot1"] == {"perm": 150.0, "casual": 175.0, "hrs": 3} and r["bands"] == [{"lab": "Mon-Fri after 6pm", "perm": 125.0, "add": 0.0, "casual": 150.0}]
+    # level-specific rows and columns
+    ff = data["fast-food"]
+    assert awards.penalty_multipliers(ff, 1)["sun"] == {"perm": 125.0, "casual": 150.0}
+    assert awards.penalty_multipliers(ff, 3)["sun"] == {"perm": 150.0, "casual": 175.0}
+    assert [b["lab"] for b in awards.penalty_multipliers(ff)["bands"]] == ["Mon-Fri 10pm to midnight", "Mon-Fri midnight to 6am"]
+    rs = data["restaurant"]
+    assert awards.penalty_multipliers(rs, 0)["sun"]["casual"] == 150.0 and awards.penalty_multipliers(rs, 4)["sun"]["casual"] == 175.0
+    assert awards.penalty_multipliers(rs, 2)["ot1"]["casual"] is None  # one overtime column: casuals type their own
+    hosp = awards.penalty_multipliers(data["hospitality"])["bands"]
+    assert hosp[0] == {"lab": "Mon-Fri 7pm to midnight", "perm": 100.0, "add": 2.95, "casual": 125.0} and hosp[1]["add"] == 4.42
+    mf = awards.penalty_multipliers(data["manufacturing"])
+    assert mf["sat"] == {"perm": 150.0, "casual": None} and mf["ot1"]["hrs"] == 3 and mf["ph"]["perm"] == 250.0
+    assert "sat" not in awards.penalty_multipliers(data["hair-beauty"])  # Saturday only between set hours
+    assert awards.level_no("Introductory Level") == 0 and awards.level_no("Fast food employee level 3—in charge of 2 or more people") == 3
+    assert awards.level_no("Clerical") is None
     fake = {"penalties": [[["Overtime worked on", "Rate"], ["Saturday", "150%"]], [["Period", "Full-time", "Casual"], ["Saturday—between 7 am and 6 pm", "133", "150"], ["Sunday", "100% plus $2.95", "125%"]]]}
     assert awards.penalty_multipliers(fake) == {}
 
@@ -230,10 +246,12 @@ global.window = global; global.location = {search: ""};
 var R = JSON.parse(process.argv[2]); window.RATES = R; window.PAYSLIP = JSON.parse(process.argv[3]);
 window.PayCalc = require(process.argv[4]);
 var vals = {award: "0", emp: "casual", weeks: "1", base: "27.81", h_ord: "10", m_ord: "125", h_sat: "5", m_sat: "150",
-  h_sun: "0", m_sun: "", h_ph: "0", m_ph: "", h_ot: "0", m_ot: "175", h_oth: "0", m_oth: "", gross: "300", tax: "", super: "", kind: "resident"};
+  h_sun: "0", m_sun: "", h_ph: "0", m_ph: "", h_ot1: "2", m_ot1: "175", h_ot2: "0", m_ot2: "", h_oth: "0", m_oth: "",
+  h_b0: "4", m_b0: "125", h_b1: "0", m_b1: "", gross: "300", tax: "", super: "", kind: "resident"};
+var adds = {m_b0: "2.95"};
 var form = {getAttribute: function () { return "payslip"; }, addEventListener: function () {},
   querySelector: function (s) { if (s === ".tool-out") return out; var id = s.slice(1);
-    return {value: vals[id], getAttribute: function () { return id + " hours"; }}; }};
+    return {value: vals[id], getAttribute: function (a) { return a === "data-add" ? (adds[id] || "0") : id + " hours"; }}; }};
 var out = {};
 global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
 require(process.argv[5]);
@@ -248,9 +266,30 @@ console.log(out.innerHTML);
         res = subprocess.run(["node", str(f), rates, data, str(HERE / "static" / "calc.js"), str(HERE / "static" / "tools.js")], capture_output=True, text=True)
         assert res.returncode == 0, res.stderr
         o = res.stdout
-        # 10 x 27.81 x 1.25 + 5 x 27.81 x 1.5 = 347.63 + 208.58 = 556.20 -> payslip 300 is 256.20 short
-        assert "$256.20 short" in o, o
-        assert "$66.74" in o  # super 12% of 556.20
+        # 10 x 27.81 x 1.25 + 5 x 27.81 x 1.5 = 347.625 + 208.575 = 556.20
+        # evening: 4 x (27.81 x 1.25 + 2.95) = 4 x 37.7125 = 150.85; overtime 2 x 27.81 x 1.75 = 97.335
+        # total 804.385 -> payslip 300 is 504.39 short; super 12% of ordinary + evening (707.05) = 84.85, overtime excluded
+        assert "$504.39 short" in o, o
+        assert "$84.85" in o, o
+
+
+def test_payslip_juniors_and_levels():
+    import awards
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "payslip-checker.html").read_text()
+    data = {a["slug"]: a for a in json.loads(html.split("window.PAYSLIP=", 1)[1].split(";</script>", 1)[0])}
+    retail = data["retail"]
+    assert retail["jlv"] == [1, 2, 3] and retail["jun"][0][0].startswith("Under 16")
+    l1 = retail["levels"][0]
+    assert l1[4] == 1 and retail["pens"][l1[3]]["sun"]["perm"] == 150.0
+    ff = data["fast-food"]
+    assert ff["pens"][ff["levels"][0][3]]["sun"]["perm"] == 125.0 and ff["pens"][ff["levels"][1][3]]["sun"]["perm"] == 150.0
+    assert data["schads"]["jun"] == [] and data["clerks"]["pens"][0]["ot1"]["hrs"] == 2
+    # junior rate the Fair Work way: weekly x % rounded to cents, then / 38
+    pct = retail["jun"][2][1]
+    assert awards.junior_rate(l1[2], pct) == round(round(l1[2] * pct / 100, 2) / 38, 2)
+    assert 'id="age"' in html and 'id="r_b1"' in html and "junior rates by age for Retail" in html
 
 
 def test_super_page():
