@@ -372,6 +372,20 @@ def test_refund_py():
     assert tax.refund("2025-26", "resident", 77000, 0, has_help=True)["help"] == 1500
     # WHM: 15% from the first dollar
     assert tax.refund("2025-26", "whm", 20000, 3500)["refund"] == 500
+    # v2: personal super deduction lowers taxable income but not HELP repayment income
+    r = tax.refund("2026-27", "resident", 120000, 30000, personal_super=5000, rfb=3000, has_help=True)
+    assert r["taxable"] == 114000 and r["repayment_income"] == 122000, r
+    assert r["help"] == round(tax.help_repayment(122000), 2) and r["mls"] == 0, r
+    # no hospital cover: MLS tier 1 (2026-27 single $105,001-$123,000) at 1% of taxable + RFB
+    r = tax.refund("2026-27", "resident", 120000, 30000, personal_super=5000, rfb=3000, cover="none")
+    assert r["mls_tier"] == 1 and r["mls"] == 1170, r
+    assert tax.refund("2026-27", "resident", 120000, 30000, personal_super=5000, rfb=3000, cover="part", days_uncovered=73)["mls"] == 234
+    assert tax.refund("2026-27", "whm", 120000, 30000, cover="none")["mls"] == 0
+    # family thresholds: same income, spouse earns little, no surcharge
+    assert tax.refund("2026-27", "resident", 120000, 30000, cover="none", family=True, spouse_income=20000)["mls"] == 0
+    # concessional cap: 2025-26 is $30,000, 2026-27 $32,500
+    assert tax.refund("2025-26", "resident", 150000, 40000, personal_super=13000)["over_cap"]
+    assert not tax.refund("2026-27", "resident", 150000, 40000, personal_super=13000)["over_cap"]
 
 
 def test_refund_page_and_js():
@@ -405,6 +419,24 @@ console.log(out.innerHTML);
             r = tax.refund(year, kind, gross, wh, work_expenses=work, has_help=bool(help_))
             want = f"${abs(r['refund']):,.0f} " + ("refund" if r["refund"] >= 0 else "to pay")
             assert want in res.stdout, (year, kind, want, res.stdout[:300])
+        assert 'id="psc"' in html and 'id="cover"' in html and "income-tests" in html
+        for year, kind, gross, wh, psc, resc, rfb, cover, days, fam, sp, help_ in [
+                ("2026-27", "resident", 120000, 30000, 5000, 0, 3000, "none", 0, "single", 0, 1),
+                ("2025-26", "resident", 150000, 40000, 13000, 2000, 0, "part", 100, "single", 0, 0),
+                ("2026-27", "resident", 230000, 70000, 0, 10000, 0, "none", 0, "family", 30000, 1),
+                ("2026-27", "whm", 60000, 9000, 2000, 0, 0, "none", 0, "single", 0, 0)]:
+            vals = {"year": year, "kind": kind, "gross": str(gross), "withheld": str(wh), "other": "0", "work": "0", "deductions": "0", "help": str(help_),
+                    "psc": str(psc), "resc": str(resc), "rfb": str(rfb), "cover": cover, "days": str(days), "status": fam, "spouse": str(sp), "kids": "0"}
+            res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "calc.js"), str(HERE / "static" / "tools.js"), json.dumps(vals)], capture_output=True, text=True)
+            assert res.returncode == 0, res.stderr
+            r = tax.refund(year, kind, gross, wh, has_help=bool(help_), personal_super=psc, resc=resc, rfb=rfb, cover=cover, days_uncovered=days,
+                           family=fam == "family", spouse_income=sp)
+            want = f"${int(abs(r['refund']) + 0.5):,} " + ("refund" if r["refund"] >= 0 else "to pay")  # Intl rounds half up
+            assert want in res.stdout, (year, kind, want, res.stdout[:400])
+            if r["mls"]:
+                assert "Medicare levy surcharge (Tier" in res.stdout
+            if r["over_cap"] and psc:
+                assert "over the" in res.stdout
 
 
 def test_student_hours_page_and_js():
