@@ -23,7 +23,8 @@
       "lito": {"max": 700, "full_to": 37500, "mid_to": 45000, "mid_value": 325, "zero_at": 66667},
       "medicare": {"rate": 0.02, "low": 28011, "high": 35013},
       "help": {"threshold": 67000, "band2": 125000, "band2_base": 8700, "top": 179286, "rate1": 0.15, "rate2": 0.17, "top_rate": 0.10},
-      "standard_deduction": 0
+      "standard_deduction": 0,
+      "concessional_cap": 30000
     }
   },
   "mls": {
@@ -67,7 +68,10 @@
     ["ATO: Medicare levy reduction for low-income earners", "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy/medicare-levy-reduction/medicare-levy-reduction-for-low-income-earners"],
     ["ATO: study and training loan repayment thresholds", "https://www.ato.gov.au/tax-rates-and-codes/study-and-training-support-loans-rates-and-repayment-thresholds"],
     ["ATO: myTax 2026 claiming deductions (standard deduction starts 2026-27)", "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/mytax-instructions/2026/deductions/claiming-deductions"],
-    ["ATO: latest news on tax law ($1,000 instant tax deduction)", "https://www.ato.gov.au/about-ato/new-legislation/latest-news-on-tax-law-and-policy"]
+    ["ATO: latest news on tax law ($1,000 instant tax deduction)", "https://www.ato.gov.au/about-ato/new-legislation/latest-news-on-tax-law-and-policy"],
+    ["ATO: myTax 2026 personal superannuation contributions", "https://www.ato.gov.au/individuals-and-families/your-tax-return/instructions-to-complete-your-tax-return/mytax-instructions/2026/deductions/other-deductions/personal-super-contributions"],
+    ["ATO: income tests (HELP repayment income, income for MLS purposes)", "https://www.ato.gov.au/individuals-and-families/income-deductions-offsets-and-records/income-tests"],
+    ["ATO: Medicare levy surcharge income, thresholds and rates", "https://www.ato.gov.au/individuals-and-families/medicare-and-private-health-insurance/medicare-levy-surcharge/medicare-levy-surcharge-income-thresholds-and-rates"]
   ],
   "sources": [
     ["ATO: new tax cuts (15% rate from 1 July 2026)", "https://www.ato.gov.au/about-ato/new-legislation/in-detail/individuals/personal-income-tax-new-tax-cuts-for-every-australian-taxpayer"],

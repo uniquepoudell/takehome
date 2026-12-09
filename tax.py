@@ -91,22 +91,37 @@ def year_rates(year: str) -> dict:
 
 
 def refund(year: str, kind: str, gross: float, withheld: float, other_income: float = 0.0,
-           work_expenses: float = 0.0, other_deductions: float = 0.0, has_help: bool = False) -> dict:
+           work_expenses: float = 0.0, other_deductions: float = 0.0, has_help: bool = False,
+           personal_super: float = 0.0, rfb: float = 0.0, resc: float = 0.0, cover: str = "all", days_uncovered: int = 0,
+           family: bool = False, spouse_income: float = 0.0, children: int = 0) -> dict:
     """Tax return estimate: tax on taxable income vs tax withheld. Positive 'refund' is money back.
-    From 2026-27 the ATO standard deduction (up to $1,000) is used when it beats itemised work expenses."""
+    From 2026-27 the ATO standard deduction (up to $1,000) is used when it beats itemised work expenses.
+    Personal super contributions (with an acknowledged notice of intent) are a deduction. HELP is charged on
+    repayment income (taxable + reportable fringe benefits + reportable super contributions); residents without
+    private hospital cover may pay the Medicare levy surcharge (see mls)."""
     R = year_rates(year)
     income = max(0.0, gross) + max(0.0, other_income)
     std = min(R.get("standard_deduction", 0), income)
     work = max(max(0.0, work_expenses), std)
-    taxable = max(0.0, income - work - max(0.0, other_deductions))
+    psc = max(0.0, personal_super)
+    taxable = max(0.0, income - work - max(0.0, other_deductions) - psc)
     gross_tax = bracket_tax(taxable, R[kind])
     offset = lito(taxable, R) if kind == "resident" else 0.0
     income_tax = max(0.0, gross_tax - offset)
     levy = medicare(taxable, R) if kind == "resident" else 0.0
-    loan = help_repayment(taxable, R) if has_help else 0.0
-    total = income_tax + levy + loan
+    rsc = max(0.0, resc) + psc
+    repay_income = taxable + max(0.0, rfb) + rsc
+    loan = help_repayment(repay_income, R) if has_help else 0.0
+    days = 365 if cover == "none" else (min(365, max(0, int(days_uncovered))) if cover == "part" else 0)
+    m = mls(year, family, taxable, rfb, rsc, 0.0, spouse_income, children, days) if kind == "resident" else None
+    surcharge = m["surcharge"] if m else 0.0
+    total = income_tax + levy + loan + surcharge
+    cap = R.get("concessional_cap") or R["super_caps"]["concessional"]
+    cc = round(max(0.0, gross) * R["super_rate"] + rsc, 2)
     return {"taxable": round(taxable, 2), "work_deduction": round(work, 2), "used_standard": std > max(0.0, work_expenses),
             "income_tax": round(income_tax, 2), "medicare": round(levy, 2), "help": round(loan, 2),
+            "repayment_income": round(repay_income, 2), "mls": surcharge, "mls_tier": m["tier"] if m else 0,
+            "concessional": cc, "cap": cap, "over_cap": cc > cap,
             "total": round(total, 2), "refund": round(withheld - total, 2)}
 
 

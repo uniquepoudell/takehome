@@ -17,6 +17,18 @@
   function lookup(tbl, x) { for (var i = 0; i < tbl.length; i++) if (tbl[i][0] === null || x <= tbl[i][0]) return tbl[i][1]; return 0; }
   function lookupBelow(tbl, x) { for (var i = 0; i < tbl.length; i++) if (tbl[i][0] === null || x < tbl[i][0]) return tbl[i][1]; return 0; }
 
+  function mlsCalc(yr, fam, taxable, rfb, rsc, inv, spouse, kids, days) {
+    var M = R.mls, Y = M.years[yr];
+    var own = taxable + rfb + rsc + inv, test = own + (fam ? spouse : 0);
+    var add = fam ? M.child_add * Math.max(0, kids - 1) : 0, bounds = (fam ? Y.family : Y.single).map(function (b) { return b + add; });
+    var tier = bounds.filter(function (b) { return test > b; }).length;
+    var low = (yr === R.year ? R : R.prior_years[yr]).medicare.low, exemptLow = fam && own <= low;
+    var rate = exemptLow ? 0 : M.rates[tier];
+    days = Math.min(365, Math.max(0, Math.round(days)));
+    return { own: own, test: test, add: add, bounds: bounds, tier: tier, low: low, exemptLow: exemptLow, rate: rate, days: days,
+      fullYear: Math.round((taxable + rfb) * rate * 100) / 100, surcharge: Math.round((taxable + rfb) * rate * days / 365 * 100) / 100 };
+  }
+
   var tools = {
     penalty: function (f) {
       var base = n(f, "base"), casual = $(f, "emp") === "casual", total = 0, hours = 0, rows = [];
@@ -180,24 +192,41 @@
     refund: function (f) {
       var yr = $(f, "year"), Y = yr === R.year ? R : Object.assign({}, R, R.prior_years[yr]);
       var kind = $(f, "kind"), help = $(f, "help") === "1";
-      var income = Math.max(0, n(f, "gross")) + Math.max(0, n(f, "other")), withheld = n(f, "withheld");
-      var work = Math.max(0, n(f, "work")), otherDed = Math.max(0, n(f, "deductions"));
+      var gross = Math.max(0, n(f, "gross")), income = gross + Math.max(0, n(f, "other")), withheld = n(f, "withheld");
+      var work = Math.max(0, n(f, "work")), otherDed = Math.max(0, n(f, "deductions")), psc = Math.max(0, n(f, "psc"));
+      var rfb = Math.max(0, n(f, "rfb")), resc = Math.max(0, n(f, "resc")), rsc = resc + psc;
       var std = Math.min(Y.standard_deduction || 0, income), useStd = std > work, wd = Math.max(work, std);
-      var taxable = Math.max(0, income - wd - otherDed);
-      var c = P.calculate(Y, taxable, kind, help), owed = c.total_tax, diff = withheld - owed;
+      var taxable = Math.max(0, income - wd - otherDed - psc);
+      var c = P.calculate(Y, taxable, kind, false), repay = taxable + rfb + rsc, loan = help ? Math.round(P.helpRepay(Y, repay) * 100) / 100 : 0;
+      var cover = $(f, "cover"), fam = $(f, "status") === "family";
+      var days = cover === "none" ? 365 : cover === "part" ? n(f, "days") : 0;
+      var m = kind === "resident" ? mlsCalc(yr, fam, taxable, rfb, rsc, 0, Math.max(0, n(f, "spouse")), Math.max(0, Math.floor(n(f, "kids"))), days) : null;
+      var surcharge = m ? m.surcharge : 0;
+      var owed = c.income_tax + c.medicare + loan + surcharge, diff = withheld - owed;
       var out = big(diff >= 0 ? fmt0.format(diff) + " refund" : fmt0.format(-diff) + " to pay",
         diff >= 0 ? "estimated money back for " + yr : "estimated tax bill for " + yr + " (more tax owed than was withheld)");
       var rows = [["Income", fmt0.format(income)], [useStd ? "Standard deduction for work expenses" : "Work-related deductions", "−" + fmt0.format(wd)]];
       if (otherDed) rows.push(["Other deductions", "−" + fmt0.format(otherDed)]);
+      if (psc) rows.push(["Personal super contributions", "−" + fmt0.format(psc)]);
       rows.push(["Taxable income", fmt0.format(taxable)], ["Income tax (after offsets)", fmt0.format(c.income_tax)]);
       if (kind === "resident") rows.push(["Medicare levy", fmt0.format(c.medicare)]);
-      if (help) rows.push(["Study loan (HELP) repayment", fmt0.format(c.help)]);
+      if (surcharge) rows.push(["Medicare levy surcharge (Tier " + m.tier + ", " + (m.rate * 100) + "%" + (m.days < 365 ? ", " + m.days + " days" : "") + ")", fmt0.format(surcharge)]);
+      if (help) rows.push(["Study loan (HELP) repayment" + (repay !== taxable ? " on " + fmt0.format(repay) + " repayment income" : ""), fmt0.format(loan)]);
       rows.push(["Total tax for the year", fmt0.format(owed)], ["Tax withheld by employers", fmt0.format(withheld)]);
       out += table(rows, [yr + " estimate", ""]);
       var notes = [];
       if (useStd) notes.push("Your itemised work expenses (" + fmt0.format(work) + ") are less than the " + fmt0.format(Y.standard_deduction) + " standard deduction, so we used the standard deduction. It first applies in 2026-27 returns.");
       if (yr !== R.year && work > 300) notes.push("For " + yr + " you need written evidence (receipts) when your work expenses total more than $300.");
-      if (help && c.help) notes.push("HELP repayments go to your study loan, not to the ATO as tax, but they come out of your refund.");
+      if (psc) {
+        var cap = Y.concessional_cap || Y.super_caps.concessional, cc = gross * Y.super_rate + rsc;
+        notes.push("You can only claim the " + fmt0.format(psc) + " personal super deduction after your fund acknowledges your notice of intent. Your fund takes 15% contributions tax, so the tax saving is your marginal rate less 15%.");
+        if (cc > cap) notes.push("<strong>Your concessional contributions look like about " + fmt0.format(cc) + " (12% employer super on your salary plus salary sacrifice and this deduction), over the " + fmt0.format(cap) + " cap for " + yr + ".</strong> The excess is added to your taxable income and taxed at your marginal rate less a 15% offset, unless you can carry forward unused cap amounts.");
+      }
+      if (help && repay !== taxable) notes.push("HELP repayments are worked out on repayment income: taxable income plus reportable fringe benefits and reportable super contributions, so salary sacrifice and personal super deductions don't lower them.");
+      if (help && loan) notes.push("HELP repayments go to your study loan, not to the ATO as tax, but they come out of your refund.");
+      if (m && !surcharge && cover !== "all" && cover && !m.exemptLow && m.tier === 0) notes.push("Your income for MLS purposes (" + fmt0.format(m.test) + ") is under the " + fmt0.format(m.bounds[0]) + " threshold, so no Medicare levy surcharge applies.");
+      if (m && m.exemptLow && cover !== "all") notes.push("Your own income is at or under the Medicare levy low-income threshold, so you don't pay the surcharge.");
+      if (surcharge) notes.push("Private hospital cover would remove the surcharge. Compare the cost with the <a href=\"medicare-levy-surcharge.html\">MLS and rebate calculator</a>.");
       if (kind !== "resident") notes.push(kind === "whm" ? "Working holiday makers pay 15% from the first dollar up to $45,000, with no tax-free threshold and no Medicare levy." : "Foreign residents pay no Medicare levy and have no tax-free threshold.");
       if (taxable > 0 && kind === "resident" && c.medicare && taxable < Y.medicare.high) notes.push("Your Medicare levy is reduced because your income is under " + fmt0.format(Y.medicare.high) + ".");
       if (notes.length) out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
@@ -206,12 +235,9 @@
     mls: function (f) {
       var M = R.mls, yr = $(f, "year"), Y = M.years[yr], fam = $(f, "status") === "family";
       var kids = Math.max(0, Math.floor(n(f, "kids"))), taxable = Math.max(0, n(f, "taxable")), rfb = Math.max(0, n(f, "rfb"));
-      var own = taxable + rfb + Math.max(0, n(f, "rsc")) + Math.max(0, n(f, "invloss")), test = own + (fam ? Math.max(0, n(f, "spouse")) : 0);
-      var add = fam ? M.child_add * Math.max(0, kids - 1) : 0, bounds = (fam ? Y.family : Y.single).map(function (b) { return b + add; });
-      var tier = bounds.filter(function (b) { return test > b; }).length;
-      var low = (yr === R.year ? R : R.prior_years[yr]).medicare.low, exemptLow = fam && own <= low;
-      var rate = exemptLow ? 0 : M.rates[tier], days = Math.min(365, Math.max(0, Math.round(n(f, "days"))));
-      var fullYear = Math.round((taxable + rfb) * rate * 100) / 100, mls = Math.round((taxable + rfb) * rate * days / 365 * 100) / 100;
+      var c = mlsCalc(yr, fam, taxable, rfb, Math.max(0, n(f, "rsc")), Math.max(0, n(f, "invloss")), Math.max(0, n(f, "spouse")), kids, n(f, "days"));
+      var own = c.own, test = c.test, add = c.add, bounds = c.bounds, tier = c.tier, low = c.low, exemptLow = c.exemptLow, rate = c.rate, days = c.days;
+      var fullYear = c.fullYear, mls = c.surcharge;
       var age = $(f, "age"), r1 = Y.rebate_jul_mar[age][tier], r2 = (Y.rebate_apr_jun || Y.rebate_jul_mar)[age][tier], pct = 0.75 * r1 + 0.25 * r2;
       var prem = Math.max(0, n(f, "premium")), rebate = Math.round(prem * pct) / 100, net = prem - rebate;
       var tierName = tier ? "Tier " + tier : "Base tier";
