@@ -99,13 +99,13 @@
     payslip: function (f) {
       var D = window.PAYSLIP || [], a = D[+$(f, "award")] || {}, casual = $(f, "emp") === "casual", wk = +$(f, "weeks") || 1;
       var base = n(f, "base"), total = 0, ote = 0, rows = [], missing = [];
-      ["ord", "b0", "b1", "sat", "sun", "ph", "ot1", "ot2", "oth"].forEach(function (k) {
+      ["ord", "b0", "b1", "sat", "sun", "ph", "ot1", "ot2", "otsun", "otph", "oth"].forEach(function (k) {
         var h = n(f, "h_" + k), m = n(f, "m_" + k);
         if (!h) return;
         var mi = f.querySelector("#m_" + k), add = parseFloat(mi.getAttribute("data-add")) || 0;
         var lab = f.querySelector("#h_" + k).getAttribute("aria-label").replace(" hours", "");
         if (!m) { missing.push(lab); return; }
-        var rate = base * m / 100 + add, pay = h * rate; total += pay; if (k.indexOf("ot") !== 0) ote += pay;
+        var rate = base * m / 100 + add, pay = h * rate; total += pay; if (!/^ot(1|2|sun|ph)$/.test(k)) ote += pay;
         rows.push([lab, h + " hrs", fmt.format(rate) + "/hr", fmt.format(pay)]);
       });
       var gross = n(f, "gross"), taxPaid = $(f, "tax") === "" ? null : n(f, "tax"), supPaid = $(f, "super") === "" ? null : n(f, "super");
@@ -338,9 +338,10 @@
       if (show === false) { r.hidden = true; h.value = 0; } else if (show) r.hidden = false;
     }
     function rates() {
-      var c = cur(), a = c.a, l = c.l, cas = q("emp").value === "casual", pen = (a.pens || [])[l ? l[3] : 0] || {};
-      var pick = function (p) { return p ? (cas ? p.casual : p.perm) : ""; };
-      setRow("ord", null, cas ? 125 : 100);
+      var c = cur(), a = c.a, l = c.l, emp = q("emp").value, cas = emp === "casual", pen = (a.pens || [])[l ? l[3] : 0] || {};
+      var pt = emp === "pt" && pen.pt_add;
+      var pick = function (p) { return p ? (cas ? p.casual : pt && p.pt ? p.pt : p.perm) : ""; };
+      setRow("ord", null, cas ? 125 : pt ? 100 + pen.pt_add : 100);
       ["sat", "sun", "ph"].forEach(function (k) { setRow(k, null, pick(pen[k])); });
       var bands = pen.bands || [];
       [0, 1].forEach(function (i) {
@@ -350,9 +351,11 @@
       var o1 = pen.ot1, o2 = pen.ot2;
       setRow("ot1", o1 ? "Overtime (first " + o1.hrs + " hrs a day)" : "Overtime (first hours)", pick(o1));
       setRow("ot2", o1 ? "Overtime (after " + o1.hrs + " hrs)" : "Overtime (after that)", pick(o2));
+      setRow("otsun", null, pick(pen.otsun));
+      setRow("otph", null, pick(pen.otph));
       var src = document.getElementById("ps-source");
       if (src && a.source) {
-        var got = ["sat", "sun", "ph", "ot1"].filter(function (k) { return pen[k]; }).length + bands.length;
+        var got = ["sat", "sun", "ph", "ot1", "otsun"].filter(function (k) { return pen[k]; }).length + bands.length;
         src.innerHTML = 'Rates from the <a href="' + a.source + '">' + esc(a.name) + "</a> (checked " + a.fetched + "). " +
           (got ? "Penalty and overtime rates were read from the award's tables; blank ones aren't in a simple table, so type them in." : "Penalty and overtime rates for this award aren't in a simple table, so type them in from your award.");
       }
