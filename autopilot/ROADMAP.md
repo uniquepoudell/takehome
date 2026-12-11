@@ -1,6 +1,6 @@
 # Roadmap (top = next)
 
-- [ ] Payslip checker v3: Sunday/public holiday overtime rows, cleaning (separate part-time column), security night 121.7%, apprentice base rate by year; level numbers for SCHADS/Nurses/Clubs pay points
+- [ ] Payslip checker v4: apprentice base rate by year; level numbers for SCHADS/Nurses/Clubs pay points; Hospitality weekend overtime ("midnight Friday to midnight Sunday" 200%); casual overtime where the award has one column
 - [ ] Junior rates on the hub for job-specific tables (childcare L1-2, health support services, trolley collectors, storage % of grade 1)
 - [ ] SCHADS, Nurses, Aged care, Childcare: clearer labels for pay point tables, then turn on their level pages (remove from LEVEL_SKIP in awards.py)
 - [ ] Super: personal deductible contributions (notice of intent) in the super calculator; index co-contribution thresholds in the projection
@@ -15,6 +15,7 @@
 - [ ] Email "pay rate change" alerts (needs owner to pick a newsletter tool)
 
 ## Done
+- 2026-12-11: payslip checker v3: Sunday and public holiday overtime rows (otsun/otph read for Retail, Fast food, Restaurants Sunday, Clerks, Cleaning, Security, Manufacturing, Hair and beauty; counted in pay but not super), Part time option using the award's part-time column where there is one (Cleaning: 15% allowance, ordinary 115%), Cleaning whole-shift loadings (early/late 115%, non-rotating night 130%), Security Mon-Fri night 121.7% (permanent night work 130% in the label); "Other" row now counts as ordinary time for super
 - 2026-12-09: tax refund estimator v2: personal super contribution deduction (notice of intent, 15% fund tax, concessional cap check: 2025-26 $30,000 in rates.json prior_years `concessional_cap`, 2026-27 from `super_caps`), HELP on repayment income (taxable + reportable fringe benefits + reportable super), Medicare levy surcharge by cover (none/all/part-year days) with single/family tiers (shared mlsCalc in tools.js); merged payslip checker v2 (PR #27: evening, overtime and junior rates from award tables)
 - 2026-12-08: payslip checker v2: weekday evening/night rates (incl. Hospitality/Restaurant "+$2.95/$4.42 an hour" loadings), weekday overtime split into first N hours and after (9 awards), Sunday by level for Fast food, Restaurant casual columns by level, junior base rate by age from each award's junior table (9 awards); all read offline from awards.json penalty tables (awards.penalty_multipliers(a, level), level_no)
 - 2026-12-07: novated lease calculator (/tools/novated-lease.html): EV FBT exemption (LCT fuel-efficient threshold check), announced 1 April 2027 changes as an option ($75k cap, 15% rate above; NOT yet law, switch to law when the bill passes), employee contribution method for petrol/hybrid cars, GST credit capped at the car limit, ATO minimum residuals, reportable fringe benefit counted for HELP, comparison with a car loan; figures in rates.json `novated` (car limit and LCT threshold roll forward each July, FBT rates each April)
