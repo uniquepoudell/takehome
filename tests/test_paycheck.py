@@ -205,7 +205,21 @@ def test_penalty_multipliers():
     assert r["sat"] == {"perm": 125.0, "casual": 150.0} and r["sun"]["perm"] == 150.0 and r["ph"]["casual"] == 250.0
     assert "sun" not in awards.penalty_multipliers(data["fast-food"])  # Sunday differs by level: left for the user
     assert awards.penalty_multipliers(data["restaurant"])["sun"]["casual"] is None  # two casual columns
-    assert awards.penalty_multipliers(data["clerks"]) == {"ot1": {"perm": 150.0, "casual": 175.0, "hrs": 2}, "ot2": {"perm": 200.0, "casual": 225.0}}
+    assert awards.penalty_multipliers(data["clerks"]) == {"ot1": {"perm": 150.0, "casual": 175.0, "hrs": 2}, "ot2": {"perm": 200.0, "casual": 225.0},
+                                                          "otsun": {"perm": 200.0, "casual": 225.0}, "otph": {"perm": 250.0, "casual": 275.0}}
+    # Sunday and public holiday overtime
+    assert r["otsun"] == {"perm": 200.0, "casual": 225.0} and r["otph"] == {"perm": 250.0, "casual": 275.0}
+    assert awards.penalty_multipliers(data["security"])["otph"] == {"perm": 250.0, "casual": None}
+    assert "otsun" not in awards.penalty_multipliers(data["hospitality"])  # "Midnight Friday to midnight Sunday" covers Saturday too
+    # Cleaning: separate full-time, part-time (incl. 15% allowance) and casual columns; whole-shift loadings
+    cl = awards.penalty_multipliers(data["cleaning"])
+    assert cl["sat"] == {"perm": 150.0, "casual": 175.0, "pt": 165.0} and cl["sun"]["pt"] == 215.0 and cl["pt_add"] == 15.0
+    assert cl["bands"][0]["perm"] == 115.0 and cl["bands"][0]["pt"] == 130.0 and cl["bands"][0]["casual"] == 140.0
+    assert cl["bands"][1]["lab"].startswith("Non-rotating night shift") and cl["bands"][1]["casual"] == 155.0
+    # Security: 121.7% Mon-Fri night (permanent night work noted in the label)
+    sb = awards.penalty_multipliers(data["security"])["bands"]
+    assert sb == [{"lab": "Mon-Fri 6pm to 6am (permanent night work: 130%, casual 155%)", "perm": 121.7, "add": 0.0, "casual": 146.7}]
+    assert "pt_add" not in r
     assert r["ot1"] == {"perm": 150.0, "casual": 175.0, "hrs": 3} and r["bands"] == [{"lab": "Mon-Fri after 6pm", "perm": 125.0, "add": 0.0, "casual": 150.0}]
     # level-specific rows and columns
     ff = data["fast-food"]
@@ -271,6 +285,39 @@ console.log(out.innerHTML);
         # total 804.385 -> payslip 300 is 504.39 short; super 12% of ordinary + evening (707.05) = 84.85, overtime excluded
         assert "$504.39 short" in o, o
         assert "$84.85" in o, o
+
+
+def test_payslip_sunday_overtime_js():
+    """Sunday/public holiday overtime rows count in the total but not for super; Other (shift loading) counts for super."""
+    if not shutil.which("node"):
+        print("skip test_payslip_sunday_overtime_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+var R = JSON.parse(process.argv[2]); window.RATES = R; window.PAYSLIP = JSON.parse(process.argv[3]);
+window.PayCalc = require(process.argv[4]);
+var vals = {award: "0", emp: "perm", weeks: "1", base: "30", h_ord: "10", m_ord: "100", h_otsun: "2", m_otsun: "200",
+  h_otph: "1", m_otph: "250", h_oth: "4", m_oth: "115", gross: "", tax: "", super: "", kind: "resident"};
+var form = {getAttribute: function () { return "payslip"; }, addEventListener: function () {},
+  querySelector: function (s) { if (s === ".tool-out") return out; var id = s.slice(1);
+    return {value: vals[id] === undefined ? "0" : vals[id], getAttribute: function (a) { return a === "data-add" ? "0" : id + " hours"; }}; }};
+var out = {};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[5]);
+console.log(out.innerHTML);
+"""
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "payslip-checker.html").read_text()
+        assert 'id="r_otsun"' in html and 'id="r_otph"' in html and '<option value="pt">Part time</option>' in html
+        assert "part-time rates for Cleaning" in html and "Sunday and public holiday overtime for Retail" in html
+        data = html.split("window.PAYSLIP=", 1)[1].split(";</script>", 1)[0]
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        f = Path(d) / "t.js"; f.write_text(js)
+        res = subprocess.run(["node", str(f), rates, data, str(HERE / "static" / "calc.js"), str(HERE / "static" / "tools.js")], capture_output=True, text=True)
+        assert res.returncode == 0, res.stderr
+        o = res.stdout
+        # 10 x 30 + 2 x 60 + 1 x 75 + 4 x 34.5 = 300 + 120 + 75 + 138 = 633; super 12% of (300 + 138) = 52.56
+        assert "$633.00" in o and "$52.56" in o, o
 
 
 def test_payslip_juniors_and_levels():

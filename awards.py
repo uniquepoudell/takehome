@@ -438,8 +438,14 @@ def _pct_cell(c: str) -> float | None:
     return float(m.group(1)) if m else None
 
 
+_CELL_TAILS = r"\s+(?:for (?:the )?entire shift(?: \(other than overtime\))?|for all hours worked|or, for an employee on permanent night work, \d+(?:\.\d+)?%)$"
+
+
 def _pct_plus(c: str) -> tuple[float, float] | None:
-    """"100% plus $2.95 per hour or part of an hour" -> (100.0, 2.95); a plain "125%" -> (125.0, 0.0)."""
+    """"100% plus $2.95 per hour or part of an hour" -> (100.0, 2.95); a plain "125%" -> (125.0, 0.0).
+    Trailing words that don't change the rate ("115% for entire shift", Security's "121.7% or, for an employee on
+    permanent night work, 130%") are dropped: the row label says when the other rate applies."""
+    c = re.sub(_CELL_TAILS, "", (c or "").strip(), flags=re.I)
     p = _pct_cell(c)
     if p is not None:
         return p, 0.0
@@ -470,26 +476,47 @@ def _in(rng, lv) -> bool:
 
 
 def _columns(t: list[list[str]], lv):
-    """(perm column, casual column) for a penalty table, or None where it can't be read safely for this level.
-    Tables with separate full-time and part-time columns are left out (part-time rates differ)."""
+    """(heads, perm column, casual column, part-time column) for a penalty table; a column is None where it can't be
+    read safely for this level. A separate part-time column (Cleaning: "inclusive of part-time allowance") is returned
+    as the part-time column; the full-time column next to it is the perm column."""
     width = len(t[0])
     heads = [" ".join(r[i] if i < len(r) else "" for r in t[:2]).lower() for i in range(width)]
-    if any("part-time" in h and "full-time" not in h for h in heads[1:]):
-        return heads, None, None
+    pts = [i for i in range(1, width) if "part-time" in heads[i] and "full-time" not in heads[i] and "casual" not in heads[i]]
+    if len(pts) > 1:
+        return heads, None, None, None
+    pt = pts[0] if pts else None
     if width == 2:  # one rate column covers everyone (casuals get it on their casual rate): use it for permanent staff only
-        return heads, 1, None
-    perm = 1 if width > 1 and "casual" not in heads[1] else None
+        return heads, 1, None, None
+    perm = 1 if width > 1 and "casual" not in heads[1] and 1 != pt else None
+    if pt is not None and (perm is None or "full-time" not in heads[1]):
+        return heads, None, None, None
     cas = [i for i in range(2, width) if "casual" in heads[i]]
     ranged = [(i, _level_range(heads[i].split("casual", 1)[1])) for i in cas]
     if len(cas) == 1 and ranged[0][1] is None:
-        return heads, perm, cas[0]
+        return heads, perm, cas[0], pt
     hit = [i for i, rng in ranged if rng and _in(rng, lv)]
-    return heads, perm, (hit[0] if len(hit) == 1 else None)
+    return heads, perm, (hit[0] if len(hit) == 1 else None), pt
+
+
+# Row labels worded differently from "Saturday" or "Monday to Friday—...": what they mean, and a short label for bands.
+_ROW_ALIASES = [
+    (r"^all hours from midnight friday to midnight saturday$", "saturday"),
+    (r"^all hours from midnight saturday to midnight sunday$", "sunday"),
+    (r"^all hours on an? public holiday$", "public holiday"),
+    (r"^midnight to 6\.00 ?am and 6\.00 ?pm to midnight\s*[—–-]\s*monday to friday\b.*$",
+     "monday to friday—6pm to 6am (permanent night work: 130%, casual 155%)"),
+    (r"^monday to friday shift that starts before 6\.00 ?am or finishes after 6\.00 ?pm\b.*$",
+     "monday to friday—shift before 6am or past 6pm (whole shift)"),
+    (r"^any shift that finishes after midnight but no later than 8\.00 ?am and does not rotate\b.*$",
+     "any day—non-rotating night shift past midnight (whole shift)"),
+]
 
 
 def penalty_multipliers(a: dict, level: int | None = None) -> dict:
     """Rates read from the award's penalty and overtime tables, only where a row is plain enough to read safely.
-    sat/sun/ph: {"perm": 125.0, "casual": 150.0 or None} for ordinary hours.
+    sat/sun/ph: {"perm": 125.0, "casual": 150.0 or None} for ordinary hours; "pt" is added where the award has a
+    separate part-time column, and pt_add is the part-time allowance % those columns include (Cleaning: 15).
+    otsun/otph: {"perm", "casual"} for overtime on a Sunday or public holiday.
     ot1: {"hrs": 3, "perm", "casual"} and ot2: {"perm", "casual"} for weekday overtime (first N hours, then after).
     bands: weekday evening/night ordinary hours [{"lab", "perm", "casual", "add" ($ per hour on top)}].
     Rows or columns for particular levels (e.g. "Sunday (Level 1 employees)", "Casual – Level 3 to Level 6") are used
@@ -498,7 +525,7 @@ def penalty_multipliers(a: dict, level: int | None = None) -> dict:
     for t in a.get("penalties") or []:
         if not t or len(t) < 2:
             continue
-        heads, perm_col, casual_col = _columns(t, level)
+        heads, perm_col, casual_col, pt_col = _columns(t, level)
         ot_table = "overtime" in heads[0] or any("overtime" in h for h in heads[1:])
         mixed = any(re.match(r"^overtime\b", (r[0] or "").strip(), re.I) for r in t)  # e.g. Manufacturing's one big table
 
@@ -508,14 +535,29 @@ def penalty_multipliers(a: dict, level: int | None = None) -> dict:
             c = get(row[casual_col]) if casual_col is not None and casual_col < len(row) else None
             return p, c
 
+        def part(row):
+            return _pct_plus(row[pt_col]) if pt_col is not None and pt_col < len(row) else None
+
         for row in t:
             raw = (row[0] or "").strip()
             qual = re.search(r"\((levels? [^)]*?)\s*employees\)", raw, re.I)
             if qual and not _in(_level_range(qual.group(1)), level):
                 continue
             lab = re.sub(r"\s*\(levels? [^)]*employees\)", "", raw, flags=re.I).lower()
-            ot_lab = re.sub(r"^overtime" + _DASH, "", lab) if mixed else lab
+            for pat, to in _ROW_ALIASES:
+                if re.match(pat, lab):
+                    lab = to
+                    break
+            ot_lab = re.sub(r"^overtime(?:" + _DASH + r"| on an? )", "", lab) if mixed else lab
             if ot_table or (mixed and lab.startswith("overtime")):
+                ot_lab = re.sub(r"\s*\(clauses?\b.*$", "", ot_lab)
+                m = re.match(rf"^(sunday|public holiday)(?:(?:{_DASH}|\s+)(?:all day|all overtime hours|all time worked))?$", ot_lab)
+                if m:
+                    key = "otsun" if m.group(1) == "sunday" else "otph"
+                    p, c = cells(row)
+                    if p and p >= 100 and key not in out:
+                        out[key] = {"perm": p, "casual": c if c and c >= 100 else None}
+                    continue
                 m = (re.match(rf"^monday to (?:saturday|friday){_DASH}(first|after) (\d+) hours?$", ot_lab)
                      or re.match(r"^(first|after) (\d+) hours? per day monday to saturday\b", ot_lab))
                 if m:
@@ -526,14 +568,18 @@ def penalty_multipliers(a: dict, level: int | None = None) -> dict:
                         if key == "ot1":
                             out[key]["hrs"] = int(m.group(2))
                 continue
-            m = re.match(rf"^monday to friday{_DASH}(.+)$", lab)
+            m = re.match(rf"^(?:monday to friday|(any day)){_DASH}(.+)$", lab)
             if m:
                 p, c = cells(row, plus=True)
                 if p and (p[0] > 100 or p[1]) and len(out.setdefault("bands", [])) < 2:
-                    when = re.sub(r"\b(\d{1,2})\.00\s*([ap]m)", r"\1\2", m.group(1))
+                    when = re.sub(r"\b(\d{1,2})\.00\s*([ap]m)", r"\1\2", m.group(2))
                     when = re.sub(r"^between (.+?) and ", r"\1 to ", when)
-                    out["bands"].append({"lab": "Mon-Fri " + when, "perm": p[0], "add": p[1],
-                                         "casual": c[0] if c and c[0] >= 100 and c[1] == p[1] else None})
+                    band = {"lab": (when[:1].upper() + when[1:]) if m.group(1) else "Mon-Fri " + when, "perm": p[0], "add": p[1],
+                            "casual": c[0] if c and c[0] >= 100 and c[1] == p[1] else None}
+                    q = part(row)
+                    if q and q[0] >= 100 and q[1] == p[1]:
+                        band["pt"] = q[0]
+                    out["bands"].append(band)
                 continue
             if mixed:
                 lab = re.sub(r"^ordinary hours on an? |^work on an? ", "", lab)
@@ -548,6 +594,12 @@ def penalty_multipliers(a: dict, level: int | None = None) -> dict:
                 p, c = cells(row)
                 if p and p >= 100:
                     out[key] = {"perm": p, "casual": c if c and c >= 100 else None}
+                    q = part(row)
+                    if q and q[0] >= 100 and not q[1]:
+                        out[key]["pt"] = q[0]
+    adds = {out[k]["pt"] - out[k]["perm"] for k in ("sat", "sun", "ph") if k in out and "pt" in out[k]}
+    if len(adds) == 1 and 0 < next(iter(adds)) <= 50:  # the same allowance on every day: the ordinary part-time rate
+        out["pt_add"] = next(iter(adds))
     if not out.get("bands"):
         out.pop("bands", None)
     return out
@@ -591,9 +643,12 @@ def payslip_page(data: list[dict], page, ad_slot, cross_sell) -> str:
     hr = "".join(f'<div class="hr-row" id="r_{k}"><span id="l_{k}">{lab}</span><input id="h_{k}" type="number" inputmode="decimal" step="any" min="0" value="{h}" aria-label="{lab} hours"><span>hrs at</span><input id="m_{k}" type="number" inputmode="decimal" step="any" value="{m}" data-add="0" aria-label="{lab} rate %"><span>%</span></div>'
                  for k, lab, h, m in [("ord", "Weekday ordinary", 30, 100), ("b0", "Weekday evening", 0, ""), ("b1", "Weekday night", 0, ""),
                                       ("sat", "Saturday", 0, ""), ("sun", "Sunday", 0, ""), ("ph", "Public holiday", 0, ""),
-                                      ("ot1", "Overtime (first hours)", 0, ""), ("ot2", "Overtime (after that)", 0, ""), ("oth", "Other (shift, Sunday overtime)", 0, "")])
+                                      ("ot1", "Overtime (first hours)", 0, ""), ("ot2", "Overtime (after that)", 0, ""),
+                                      ("otsun", "Sunday overtime", 0, ""), ("otph", "Public holiday overtime", 0, ""), ("oth", "Other (shift loading)", 0, "")])
     with_pen = ", ".join(a["short"] for a in pd if any(p.get(k) for p in a["pens"] for k in ("sat", "sun", "ph")))
     with_ot = ", ".join(a["short"] for a in pd if any(p.get("ot1") for p in a["pens"]))
+    with_otsun = ", ".join(a["short"] for a in pd if any(p.get("otsun") or p.get("otph") for p in a["pens"]))
+    with_pt = ", ".join(a["short"] for a in pd if any(p.get("pt_add") for p in a["pens"]))
     with_band = ", ".join(a["short"] for a in pd if any(p.get("bands") for p in a["pens"]))
     with_jun = ", ".join(a["short"] for a in pd if a["jun"])
     body = f"""<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}tools/index.html">Work tools</a> › Payslip checker</p>
@@ -602,7 +657,7 @@ def payslip_page(data: list[dict], page, ad_slot, cross_sell) -> str:
 <form class="calc tool" data-tool="payslip" onsubmit="return false">
 <div class="row"><label class="field"><span>Award</span><select id="award">{opts}</select></label>
 <label class="field"><span>Level</span><select id="level"></select></label>
-<label class="field"><span>Employment</span><select id="emp"><option value="perm">Full or part time</option><option value="casual">Casual</option></select></label>
+<label class="field"><span>Employment</span><select id="emp"><option value="perm">Full time</option><option value="pt">Part time</option><option value="casual">Casual</option></select></label>
 <label class="field"><span>Pay period</span><select id="weeks"><option value="1">Weekly</option><option value="2">Fortnightly</option></select></label></div>
 <div class="row"><label class="field" id="age-field"><span>Age</span><select id="age"><option value="">21 or older</option></select><small id="age-note"></small></label>
 <label class="field"><span>Base hourly rate ($)</span><input id="base" type="number" inputmode="decimal" step="any" value=""><small>Award minimum for the level and age. Apprentices: type your own rate.</small></label></div>
@@ -619,10 +674,11 @@ def payslip_page(data: list[dict], page, ad_slot, cross_sell) -> str:
 <p class="small muted" id="ps-source"></p>
 <h2>How the check works</h2>
 <ul><li><strong>Award minimum:</strong> hours times the award's minimum hourly rate for your level, times the rate % for each kind of hour. Casual ordinary hours get the 25% casual loading. Junior rates are the award's % of the adult rate for your age, worked out the way Fair Work does it (from the weekly rate). Allowances, apprentice rates and your actual roster rules are not included, so treat a small gap as a reason to check, not proof.</li>
-<li><strong>Overtime:</strong> enter weekday overtime split into the first hours and the rest (the award says how many hours count as "first", usually 2 or 3 a day). Sunday and public holiday overtime usually pay more: put those hours under Other with the award's %.</li>
+<li><strong>Overtime:</strong> enter weekday overtime split into the first hours and the rest (the award says how many hours count as "first", usually 2 or 3 a day). Overtime on a Sunday or public holiday has its own rows, because it usually pays 200% and 250%.</li>
+<li><strong>Part time:</strong> most awards pay part-time staff the full-time rates. A few, like Cleaning, give part-time staff an allowance on top (15% in the Cleaning award's table): pick "Part time" there and we use the award's part-time column.</li>
 <li><strong>Tax withheld:</strong> a rough estimate from yearly tax on this pay repeated all year. Your employer uses the ATO withholding schedules, which round differently, so a gap of a few dollars is normal. For the exact figure use the <a href="https://www.ato.gov.au/calculators-and-tools/tax-withheld-calculator">ATO tax withheld calculator</a>.</li>
 <li><strong>Super:</strong> 12% of ordinary time earnings. Penalty rates for ordinary hours count; overtime doesn't (ATO list of <a href="https://www.ato.gov.au/businesses-and-organisations/super-for-employers/paying-super-contributions/how-much-super-to-pay/list-of-payments-that-are-ordinary-time-earnings">payments that are ordinary time earnings</a>).</li></ul>
-<p>Filled in automatically from the award tables: weekend and public holiday rates for {esc(with_pen) or "none yet"}; evening and night rates for {esc(with_band) or "none yet"}; weekday overtime for {esc(with_ot) or "none yet"}; junior rates by age for {esc(with_jun) or "none yet"}. For other awards, find the rates on your <a href="{up}pay-rates/index.html">award page</a> or use the <a href="https://calculate.fairwork.gov.au/">Fair Work pay calculator</a>.</p>
+<p>Filled in automatically from the award tables: weekend and public holiday rates for {esc(with_pen) or "none yet"}; evening and night rates for {esc(with_band) or "none yet"}; weekday overtime for {esc(with_ot) or "none yet"}; Sunday and public holiday overtime for {esc(with_otsun) or "none yet"}; part-time rates for {esc(with_pt) or "none yet"}; junior rates by age for {esc(with_jun) or "none yet"}. For other awards, find the rates on your <a href="{up}pay-rates/index.html">award page</a> or use the <a href="https://calculate.fairwork.gov.au/">Fair Work pay calculator</a>.</p>
 <h2>If your pay looks short</h2>
 <p>Check your award level and hours first, then raise it with your employer in writing. The <a href="https://www.fairwork.gov.au/pay-and-wages/paying-wages/pay-slips">Fair Work Ombudsman</a> explains what a payslip must show and can help for free, whatever your visa. This page is general information, not legal or tax advice.</p>
 </article>
