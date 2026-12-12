@@ -321,6 +321,40 @@
       if (notes.length) out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
       return out;
     },
+    whm: function (f) {
+      var W = window.WHM || {}, uk = $(f, "passport") === "uk", third = $(f, "next") === "third";
+      var rate = Math.max(0, n(f, "rate")), hrs = Math.max(0, n(f, "hours")), done = Math.max(0, Math.floor(n(f, "done")));
+      var DAY = 86400000, start = Date.parse(($(f, "start") || "") + "T00:00:00Z");
+      var cut = Date.parse(W.transition_ends + "T00:00:00Z"), from = Date.parse(W.new_rules_from + "T00:00:00Z");
+      var dfmt = function (t) { return new Date(t).toLocaleDateString("en-AU", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }); };
+      var finish = function (need) { var left = Math.max(0, need - done); return { left: left, at: left ? start + (left - 1) * DAY : 0 }; };
+      var when = function (x) { return x.left ? x.left + " left, finish " + dfmt(x.at) : "done"; };
+      var pay = function (days) {
+        var gross = rate * hrs * days / 7, c = P.calculate(R, gross, "whm", false);
+        return [["Before tax (" + days + " days, " + hrs + " hrs a week)", fmt0.format(gross)],
+          ["Backpacker tax (" + (R.whm[0][1] * 100) + "% up to " + fmt0.format(R.whm[0][0]) + ")", "−" + fmt0.format(c.total_tax)],
+          ["Take-home", fmt0.format(c.net)], ["Super your employer adds", fmt0.format(c.super)]];
+      };
+      if (uk) return big("No specified work needed", "UK passport holders can get a second and third Working Holiday visa without specified work and don't need to register") +
+        table(pay(W.days_second_new), ["If you still work " + W.days_second_new + " days in the regions", ""]);
+      if (isNaN(start) && done < (third ? W.days_third : W.days_second_now)) return big("Enter a start date", "the first day of your specified work");
+      var oldNeed = third ? W.days_third : W.days_second_now, newNeed = third ? W.days_third : W.days_second_new;
+      var o = finish(oldNeed), nw = finish(newNeed), canOld = o.at <= cut, out, rows = [];
+      if (canOld && !o.left) out = big("Specified work done", "lodge a valid application by " + dfmt(cut) + " to use the old rules, no invitation needed");
+      else if (canOld) out = big("Finish by " + dfmt(o.at), "you can still use the old rules: finish " + oldNeed + " days and lodge by " + dfmt(cut) + ", no invitation needed");
+      else out = big(newNeed + " days, finish " + dfmt(nw.at) + " at the earliest", "you need an invitation to apply from " + dfmt(from) + (third ? "" : " and " + newNeed + " days of specified work, not " + oldNeed));
+      if (!canOld) out = out.replace('class="headline"', 'class="headline warn"');
+      rows.push(["Old rules: " + oldNeed + " days", when(o)]);
+      if (!third) rows.push(["From " + dfmt(from) + ": " + newNeed + " days", when(nw)]);
+      rows.push(["Latest start for the old rules", o.left ? dfmt(cut - (o.left - 1) * DAY) : "done already"]);
+      out += table(rows, ["Your dates", "Earliest"]) + table(pay(canOld ? o.left : nw.left), ["What the remaining days pay", ""]);
+      var notes = ["Earliest finish assumes every calendar day from your start date counts. Home Affairs counts eligible calendar days, not shifts, so part-time or irregular work can take longer."];
+      if (canOld) notes.push("Cutting it close? If you miss " + dfmt(cut) + ", you will need an invitation and " + newNeed + " days. You can register now as a backup: registration opened 1 December 2026.");
+      else notes.push("Register for a second or third visa now (registration opened 1 December 2026). The days you work before " + dfmt(from) + " still count.");
+      if (rate && window.HORTI_CASUAL && rate < window.HORTI_CASUAL) notes.push("This is below the Horticulture Award Level 1 casual rate (" + fmt.format(window.HORTI_CASUAL) + " an hour). Permanent staff get less loading; piece workers must get at least the hourly rate for their hours.");
+      out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+      return out;
+    },
     convert: function (f) {
       var amt = n(f, "amount"), per = $(f, "per"), hrs = n(f, "hours") || 38, days = n(f, "days") || 5;
       var yearly = amt * { hour: hrs * 52, day: days * 52, week: 52, fortnight: 26, month: 12, year: 1 }[per];
