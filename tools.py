@@ -6,6 +6,8 @@ import json
 from html import escape as esc
 from pathlib import Path
 
+from awards import casual
+
 HERE = Path(__file__).resolve().parent
 WORK = json.loads((HERE / "work.json").read_text(encoding="utf-8"))
 MW = WORK["minimum_wage"]
@@ -14,6 +16,17 @@ SC = RATES["super_caps"]
 GS = RATES["govt_super"]
 PY = RATES["prior_years"]["2025-26"]
 SW = WORK["student_work"]
+WR = WORK["whm_regional"]
+
+
+def _horti_l1() -> float:
+    """Horticulture Award Level 1 hourly rate from awards.json (falls back to the entry minimum wage)."""
+    try:
+        a = json.loads((HERE / "awards.json").read_text(encoding="utf-8"))["awards"]
+        h = next(x for x in a if x["slug"] == "horticulture")
+        return float(h["tables"][0]["rows"][0]["hourly"])
+    except (OSError, KeyError, StopIteration, IndexError, ValueError):
+        return float(MW["entry_hourly"])
 MLS = RATES["mls"]
 NOV = RATES["novated"]
 
@@ -55,6 +68,7 @@ TOOLS = [
     ("medicare-levy-surcharge", "Medicare levy surcharge and private health rebate calculator", "Will you pay the Medicare levy surcharge? See your MLS tier, the surcharge, your private health insurance rebate, and whether hospital cover costs less than the surcharge."),
     ("novated-lease", "Novated lease calculator (electric car FBT exemption)", "See what a novated lease saves you: pre-tax and after-tax deductions, FBT, the electric car exemption and the 2027 changes, and a comparison with a car loan."),
     ("student-work-hours", "Student visa work hours and pay planner (48 hours a fortnight)", "Check your roster against the 48-hours-a-fortnight student visa limit and see what you earn and take home in a year, with unlimited hours in course breaks."),
+    ("working-holiday-regional-work", "Working holiday regional work planner: 88 or 120 days (2027 changes)", "Second or third working holiday visa? See if you can still use the 88-day rule before 28 February 2027, when you would finish 120 days, and what farm work pays after backpacker tax."),
     ("pay-converter", "Hourly, weekly, fortnightly and yearly pay converter", "Convert an hourly rate to weekly, fortnightly, monthly and yearly pay, and back."),
 ]
 
@@ -63,6 +77,7 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
     up = "../"
     out = {}
     nmw = MW["hourly"]
+    HL1 = _horti_l1()
 
     bodies = {
         "penalty-rates": f"""<h1>Penalty rates and overtime calculator</h1>
@@ -235,6 +250,40 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <p>If you study in Australia for more than six months, the ATO usually treats you as a resident for tax: the ${RATES["resident"][0][0]:,} tax-free threshold applies. Give your employer your tax file number and claim the tax-free threshold on one job only. Employers pay super on top; you can claim it back when you leave Australia. More in our <a href="{up}guides/student-visa-tax.html">international student tax guide</a>.</p>
 <p class="small muted">General information only, not immigration or tax advice. Visa rules change: we checked the official pages on {SW["checked"]}. Breaking a visa condition can lead to visa cancellation, so check your own conditions in VEVO or with Home Affairs, or ask a registered migration agent.</p>
 {sources(SW["sources"] + MW["sources"][:1])}""",
+        "working-holiday-regional-work": f"""<h1>Working holiday regional work planner (88 or 120 days)</h1>
+<p class="lead">The rules for a second or third working holiday visa (subclass 417 or 462) change on 1 March 2027. A second visa will need {WR["days_second_new"]} days of specified work instead of {WR["days_second_now"]}, and everyone except UK passport holders will need an invitation before applying. Enter your dates to see which rules you can use and what the work pays after tax.</p>
+<script>window.WHM={json.dumps({k: WR[k] for k in ("days_second_now", "days_second_new", "days_third", "transition_ends", "new_rules_from")})};window.HORTI_CASUAL={casual(HL1)};</script>
+{tool_box("whm", '<div class="row">'
+  + '<label class="field"><span>Passport</span><select id="passport"><option value="other">Any other passport</option><option value="uk">United Kingdom</option></select></label>'
+  + '<label class="field"><span>Visa you want next</span><select id="next"><option value="second">Second working holiday visa</option><option value="third">Third working holiday visa</option></select></label>'
+  + field("start", "Specified work start date", "2026-12-15", "First day of farm, regional or other specified work", kind="date")
+  + field("done", "Days of specified work already done", 0)
+  + field("rate", "Hourly pay ($)", f"{casual(HL1):.2f}", f"Horticulture Award Level 1 casual rate shown (${HL1:.2f} + 25%)")
+  + field("hours", "Hours a week", 38) + '</div>')}
+<h2>What changes and when</h2>
+<div class="tablewrap"><table class="result"><thead><tr><th>Date</th><th>What happens</th></tr></thead><tbody>
+<tr><th>{WR["registration_opens"]}</th><td>Registration opens for second and third visas. You can register before you finish your specified work.</td></tr>
+<tr><th>{WR["first_round"]}</th><td>First selection and invitation round, then rounds each month.</td></tr>
+<tr><th>28 February 2027</th><td>Last day to apply the old way: finish your specified work ({WR["days_second_now"]} days for a second visa) and lodge a valid application by this date. No invitation needed.</td></tr>
+<tr><th>1 March 2027</th><td>You need an invitation to apply (unless you hold a UK passport). A second visa needs {WR["days_second_new"]} days of specified work. A third visa still needs {WR["days_third"]} days.</td></tr>
+</tbody></table></div>
+<h2>The new rules in plain words</h2>
+<ul><li><strong>Days you've already done still count.</strong> Work done before 1 March 2027 counts toward the {WR["days_second_new"]} days.</li>
+<li><strong>Calendar days, not shifts.</strong> Home Affairs says the {WR["days_second_new"]} days are counted as eligible calendar days, not shifts, so part-time or irregular work may take longer. The planner above shows the earliest possible finish; check how your own days count on the Home Affairs specified work pages.</li>
+<li><strong>Registering is not a visa.</strong> Being selected gives you a "Next Year Regional Work Guarantee": an invitation to apply within {WR["invitation_valid_months"]} months once you meet all the requirements. It does not guarantee a visa, and it does not extend your current visa. If you are not invited, you must leave before your visa ends; you can still be invited in a later round from overseas.</li>
+<li><strong>Registration lasts until 30 June.</strong> To stay in later rounds, register again from 1 July.</li>
+<li><strong>Invited in January or February 2027?</strong> You must wait until 1 March 2027 to lodge, and you must be in the same place (in Australia or overseas) when you lodge and when the visa is granted.</li>
+<li><strong>UK passport holders</strong> have not needed specified work for second and third Working Holiday visas since {WR["uk_no_specified_work_from"]}, and don't need to register.</li></ul>
+<h2>Your pay on a farm</h2>
+<ul><li><strong>Award pay applies to you.</strong> Under the <a href="{up}pay-rates/horticulture.html">Horticulture Award</a> the Level 1 rate is ${HL1:.2f} an hour, or ${casual(HL1):.2f} for casuals with the 25% loading.</li>
+<li><strong>Piece rates have a floor.</strong> A pieceworker must be paid at least the hourly rate for the hours worked each day, or their piece earnings if higher. Piece rates must let an average competent worker earn at least 15% above the hourly rate, and you must get a signed piecework record before piecework starts.</li>
+<li><strong>Tax:</strong> {RATES["whm"][0][1] * 100:.0f}% from your first dollar up to ${RATES["whm"][0][0]:,} if your employer is registered to employ working holiday makers. See the <a href="{up}guides/backpacker-tax.html">backpacker tax guide</a>.</li>
+<li><strong>Super:</strong> your employer adds {RATES["super_rate"] * 100:.0f}% on top. You can claim it when you leave Australia.</li>
+<li><strong>Keep every payslip.</strong> They are your record of the days you worked. Check them with the <a href="payslip-checker.html">payslip checker</a>.</li></ul>
+<h2>The 6-month limit with one employer</h2>
+<p>Working holiday visas have condition 8547: usually no more than 6 months with the same employer. You can work longer without asking in plant and animal cultivation anywhere in Australia, natural disaster recovery, and the critical sectors (agriculture, health, aged and disability care, childcare, tourism and hospitality), and in some northern Australia industries. Home Affairs says these exemptions apply until the Government decides otherwise.</p>
+<p class="small muted">General information only, not immigration or tax advice. We checked the Home Affairs pages on {WR["checked"]}; the rules for specified work types, eligible postcodes and how days count are on the Home Affairs specified work pages. Check them, or ask a registered migration agent, before you rely on a date.</p>
+{sources(WR["sources"])}""",
         "pay-converter": f"""<h1>Pay converter: hourly to yearly and back</h1>
 <p class="lead">Convert any pay amount between hourly, daily, weekly, fortnightly, monthly and yearly, before tax.</p>
 {tool_box("convert", '<div class="row">' + field("amount", "Pay ($)", f"{nmw:.2f}") + '<label class="field"><span>per</span><select id="per"><option value="hour">hour</option><option value="day">day</option><option value="week">week</option><option value="fortnight">fortnight</option><option value="month">month</option><option value="year">year</option></select></label>' + field("hours", "Hours a week", 38) + field("days", "Days a week", 5) + '</div>')}

@@ -44,6 +44,12 @@ AWARDS = {
 }
 
 
+
+def casual(h: float) -> float:
+    """Hourly rate plus the 25% casual loading, rounded half-up to the cent like Fair Work's published casual rates."""
+    from decimal import Decimal, ROUND_HALF_UP
+    return float((Decimal(str(h)) * Decimal("1.25")).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
 def parse(raw_dir: Path) -> dict:
     out_path = HERE / "awards.json"
     old = {a["code"]: a for a in json.loads(out_path.read_text())["awards"]} if out_path.exists() else {}
@@ -127,7 +133,7 @@ def junior_table_html(a: dict, jt: dict, row: dict | None, label: str, today: st
         cells = f"<td>{pct:g}%{junior_note(info)}</td>"
         if row:
             h = junior_rate(row["weekly"], pct)
-            cells += f"<td>${h:.2f}</td><td>${h * 1.25:.2f}</td><td>${row['weekly'] * pct / 100:,.2f}</td>"
+            cells += f"<td>${h:.2f}</td><td>${casual(h):.2f}</td><td>${row['weekly'] * pct / 100:,.2f}</td>"
         trs.append(f"<tr><td>{esc(short_age(jr['age']))}</td>{cells}</tr>")
     heads = "<th>Age</th><th>% of adult rate</th>" + ("<th>Hourly</th><th>Casual hourly</th><th>Weekly (38 hrs)</th>" if row else "")
     cap = jt["caption"] if jt["caption"] and "junior" in jt["caption"].lower() else "Junior rates"
@@ -175,7 +181,7 @@ def apprentice_table_html(t: dict) -> str:
     for r in t["rows"]:
         cells = f"<td>{esc(r['stage'])}</td>"
         if has_h:
-            cells += f"<td>${r['hourly']:.2f}</td><td>${r['hourly'] * 1.25:.2f}</td>" if r["hourly"] else "<td>—</td><td>—</td>"
+            cells += f"<td>${r['hourly']:.2f}</td><td>${casual(r['hourly']):.2f}</td>" if r["hourly"] else "<td>—</td><td>—</td>"
         if cols:
             cells += "".join(f"<td>{p:g}%</td>" for p in r["pcts"]) or "<td>—</td>" * len(cols)
         if has_w:
@@ -246,11 +252,11 @@ def level_page(a: dict, row: dict, label: str, path: str, siblings, page, ad_slo
     sib = "".join(f'<li><a href="{up}{p}">{esc(lab)}: ${r["hourly"]:.2f}</a></li>' for r, lab, p in siblings if p != path)
     body = f"""<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}pay-rates/index.html">Pay rates</a> › <a href="{up}pay-rates/{a["slug"]}.html">{esc(a["short"])}</a> › {esc(clean_name(row["name"]))}</p>
 <h1>{esc(label)} pay rate 2026-27</h1>
-<p class="lead">The minimum pay for a {esc(label)} under the {esc(a["name"])} is <strong>${h:.2f} an hour</strong> (${wk:,.2f} for a 38-hour week, about {m0(yearly)} a year). Casuals get at least ${h * 1.25:.2f} an hour with the 25% casual loading. Full time, an Australian resident takes home about <strong>{m0(r_ft["net"] / 52)} a week</strong>.</p>
+<p class="lead">The minimum pay for a {esc(label)} under the {esc(a["name"])} is <strong>${h:.2f} an hour</strong> (${wk:,.2f} for a 38-hour week, about {m0(yearly)} a year). Casuals get at least ${casual(h):.2f} an hour with the 25% casual loading. Full time, an Australian resident takes home about <strong>{m0(r_ft["net"] / 52)} a week</strong>.</p>
 {detail_html(row) and f'<p class="small muted">{esc(row["detail"])}</p>'}
 <div class="stats">
   <div><span>Hourly</span><strong>${h:.2f}</strong></div>
-  <div><span>Casual hourly</span><strong>${h * 1.25:.2f}</strong></div>
+  <div><span>Casual hourly</span><strong>${casual(h):.2f}</strong></div>
   <div><span>Weekly (38 hrs)</span><strong>${wk:,.0f}</strong></div>
   <div><span>Yearly</span><strong>{m0(yearly)}</strong></div>
 </div>
@@ -269,7 +275,7 @@ def level_page(a: dict, row: dict, label: str, path: str, siblings, page, ad_slo
 <p class="small muted">Sources: adult minimum rate from the <a href="{esc(a["source"])}">{esc(a["name"])}</a> on the Fair Work Commission award viewer (checked {esc(a["fetched"])}); tax from <a href="https://www.ato.gov.au/tax-rates-and-codes">ATO tax rates</a>. {f'<a href="{up}pay-rates/{a["slug"]}.html#apprentice">Apprentice rates</a> and allowances differ' if a.get("apprentices") else "Apprentice and allowance rates differ"}. General information only.</p></section>
 {cross_sell(up)}"""
     title_ = f"{label} pay rate 2026-27: ${h:.2f} an hour, {m0(r_ft['net'] / 52)} a week take-home"
-    desc = (f"{label} minimum pay from 1 July 2026: ${h:.2f}/hour, ${h * 1.25:.2f} casual, ${wk:,.2f} a week. "
+    desc = (f"{label} minimum pay from 1 July 2026: ${h:.2f}/hour, ${casual(h):.2f} casual, ${wk:,.2f} a week. "
             f"Take-home pay for residents, backpackers and foreign residents.")
     return page(path, title_, desc, body, up)
 
@@ -306,7 +312,7 @@ def award_page(a: dict, page, ad_slot, cross_sell) -> tuple[str, str]:
         cap = t["caption"] or ("Minimum rates" if i == 0 else "More classifications")
         rows = "".join(
             f'<tr><td>{name_cell(r, links, up)}{detail_html(r)}</td>'
-            f'<td>${r["hourly"]:.2f}</td><td>${r["hourly"] * 1.25:.2f}</td><td>${r["weekly"]:,.2f}</td><td>{salary_link(up, r["weekly"])}</td></tr>'
+            f'<td>${r["hourly"]:.2f}</td><td>${casual(r["hourly"]):.2f}</td><td>${r["weekly"]:,.2f}</td><td>{salary_link(up, r["weekly"])}</td></tr>'
             for r in t["rows"])
         parts.append(f'<h3>{esc(cap)}</h3><div class="tablewrap"><table class="result award"><thead><tr><th>Classification</th><th>Hourly</th><th>Casual hourly</th><th>Weekly (38 hrs)</th><th>Take-home</th></tr></thead><tbody>{rows}</tbody></table></div>')
     pens = ""
@@ -318,7 +324,7 @@ def award_page(a: dict, page, ad_slot, cross_sell) -> tuple[str, str]:
     first = a["tables"][0]["rows"][0]
     body = f"""<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}pay-rates/index.html">Pay rates</a> › {esc(a["short"])}</p>
 <h1>{esc(a["short"])} award pay rates 2026-27</h1>
-<p class="lead">{esc(a["blurb"])} Under the {esc(a["name"])} the lowest adult rate is <strong>${a["min_hourly"]:.2f} an hour</strong> (${a["min_hourly"] * 1.25:.2f} for casuals, including the 25% casual loading).</p>
+<p class="lead">{esc(a["blurb"])} Under the {esc(a["name"])} the lowest adult rate is <strong>${a["min_hourly"]:.2f} an hour</strong> (${casual(a["min_hourly"]):.2f} for casuals, including the 25% casual loading).</p>
 <p class="small muted">Rates copied automatically from the official award on the Fair Work website (checked {esc(a["fetched"])}). {extras_note(a)} <a href="{esc(a["source"])}">Read the full award</a>.</p>
 {ad_slot()}
 <section><h2>Minimum pay by classification</h2>{"".join(parts)}</section>
@@ -330,6 +336,7 @@ def award_page(a: dict, page, ad_slot, cross_sell) -> tuple[str, str]:
 <li>Check your payslip against this award: <a href="{up}tools/payslip-checker.html?award={a["slug"]}">payslip checker</a></li>
 <li>Weekend, night and public holiday pay: <a href="{up}tools/penalty-rates.html">penalty rates calculator</a></li>
 <li>Casual or permanent? <a href="{up}tools/casual-vs-permanent.html">Compare</a></li>
+{f'<li>On a working holiday visa? <a href="{up}tools/working-holiday-regional-work.html">Plan your 88 or 120 days of regional work</a> before the 1 March 2027 changes</li>' if a["slug"] == "horticulture" else ""}
 <li>Think you're underpaid? Talk to the <a href="https://www.fairwork.gov.au/contact-us">Fair Work Ombudsman</a> on 13 13 94. It's free and available to visa holders.</li></ul></section>
 {cross_sell(up)}"""
     title_ = f"{a['short']} award pay rates 2026-27: from ${a['min_hourly']:.2f} an hour"

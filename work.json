@@ -26,6 +26,29 @@
       ["ATO: your tax residency", "https://www.ato.gov.au/individuals-and-families/coming-to-australia-or-going-overseas/your-tax-residency"]
     ]
   },
+  "whm_regional": {
+    "_help": "Working holiday specified (regional) work rules. Home Affairs pages render by script; read via web-fetch. Recheck monthly until the new process starts 1 March 2027, and when Home Affairs announces changes.",
+    "checked": "12 December 2026",
+    "days_second_now": 88,
+    "days_second_new": 120,
+    "days_third": 179,
+    "registration_opens": "1 December 2026",
+    "first_round": "mid-January 2027",
+    "transition_ends": "2027-02-28",
+    "new_rules_from": "2027-03-01",
+    "uk_no_specified_work_from": "1 July 2024",
+    "invitation_valid_months": 12,
+    "sources": [
+      ["Home Affairs: Changes to Working Holiday Maker visa application rules (subclasses 417 and 462), updated 30 Nov 2026", "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/changes-to-whm-visa-application-rules-subclasses-417-462"],
+      ["Home Affairs: Upcoming changes to WHM visa application rules (PDF)", "https://immi.homeaffairs.gov.au/Visa-subsite/files/whm-application-rules.pdf"],
+      ["Home Affairs: New WHM arrangements for UK passport holders", "https://immi.homeaffairs.gov.au/what-we-do/whm-program/latest-news/arrangements-uk-passport-holders"],
+      ["Home Affairs: 6 month work limitation (condition 8547)", "https://immi.homeaffairs.gov.au/what-we-do/whm-program/specified-work-conditions/6-month-work-limitation"],
+      ["Home Affairs: Specified work for subclass 417", "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-417/specified-work"],
+      ["Home Affairs: Specified work for subclass 462", "https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/work-holiday-462/specified-462-work"],
+      ["Fair Work Ombudsman: Horticulture pay and piece rates", "https://horticulture.fairwork.gov.au/pay-and-piece-rates"],
+      ["ATO: tax rates for working holiday makers", "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-working-holiday-makers"]
+    ]
+  },
   "notice_weeks": [[1, 1], [3, 2], [5, 3], [null, 4]],
   "notice_over45_extra": 1,
   "redundancy_weeks": [[1, 0], [2, 4], [3, 6], [4, 7], [5, 8], [6, 10], [7, 11], [8, 13], [9, 14], [10, 16], [null, 12]],
