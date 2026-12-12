@@ -11,6 +11,8 @@ sys.path.insert(0, str(HERE))
 from tax import calculate, help_repayment  # noqa: E402
 import build  # noqa: E402
 import tax  # noqa: E402
+import tools  # noqa: E402
+import awards  # noqa: E402
 
 
 def close(a, b, tol=1.0):
@@ -706,6 +708,72 @@ console.log(out.innerHTML);
             for k in ("monthly", "pre", "lease_cost", "loan_cost"):
                 assert f"${r[k]:,.2f}" in res.stdout, (c, k, r[k], res.stdout[:600])
             assert "Check your numbers" not in res.stdout
+
+
+def test_whm_regional_work_page_and_js():
+    if not shutil.which("node"):
+        print("skip test_whm_regional_work_page_and_js (no node)"); return
+    import datetime as dt
+    js = r"""
+global.window = global; global.location = {search: ""};
+window.RATES = JSON.parse(process.argv[2]); window.PayCalc = require(process.argv[3]);
+window.WHM = JSON.parse(process.argv[6]); window.HORTI_CASUAL = 32.18;
+var vals = JSON.parse(process.argv[5]);
+var out = {};
+var form = {getAttribute: function () { return "whm"; }, addEventListener: function () {},
+  querySelector: function (s) { if (s === ".tool-out") return out; return {value: vals[s.slice(1)]}; }};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[4]);
+console.log(out.innerHTML);
+"""
+    wr = tools.WR
+    assert (wr["days_second_now"], wr["days_second_new"], wr["days_third"]) == (88, 120, 179)
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        root = Path(d) / "pay"
+        html = (root / "tools" / "working-holiday-regional-work.html").read_text()
+        assert 'data-tool="whm"' in html and "changes-to-whm-visa-application-rules" in html and "horticulture.fairwork.gov.au" in html
+        assert "window.WHM=" in html and "\\'" not in html and "120 days" in html and "28 February 2027" in html
+        hl1 = tools._horti_l1()
+        assert f"${tools.casual(hl1):.2f}" in html
+        assert awards.casual(25.74) == 32.18 and awards.casual(26.44) == 33.05  # half-up like FWO's published casual rates
+        assert "tools/working-holiday-regional-work.html" in (root / "index.html").read_text()
+        assert "working-holiday-regional-work.html" in (root / "guides" / "backpacker-tax.html").read_text()
+        assert "working-holiday-regional-work.html" in (root / "pay-rates" / "horticulture.html").read_text()
+        assert "working-holiday-regional-work.html" not in (root / "pay-rates" / "retail.html").read_text()
+        assert "working-holiday-regional-work.html" in (root / "tools" / "index.html").read_text()
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        whm = html.split("window.WHM=", 1)[1].split(";", 1)[0]
+        f = Path(d) / "t.js"; f.write_text(js)
+        def run(**v):
+            vals = {"passport": "other", "next": "second", "start": "2026-12-15", "done": "0", "rate": "32.18", "hours": "38"}
+            vals.update({k: str(x) for k, x in v.items()})
+            res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "calc.js"), str(HERE / "static" / "tools.js"), json.dumps(vals), whm], capture_output=True, text=True)
+            assert res.returncode == 0, res.stderr
+            return res.stdout
+        def au(day):
+            return f"{day.day} {day.strftime('%b')} {day.year}"
+        start = dt.date(2026, 12, 15)
+        o = run()  # 88 days from 15 Dec ends after 28 Feb: new rules
+        assert 'headline warn' in o and au(start + dt.timedelta(days=119)) in o and au(start + dt.timedelta(days=87)) in o
+        gross = 32.18 * 38 * 120 / 7
+        assert f"${round(gross):,}" in o, o
+        assert f"${round(gross * 0.15):,}" in o
+        assert "Latest start for the old rules" in o and au(dt.date(2027, 2, 28) - dt.timedelta(days=87)) in o
+        o = run(done=30)  # 58 left: finishes 10 Feb 2027
+        assert "headline warn" not in o and "Finish by " + au(start + dt.timedelta(days=57)) in o and "no invitation needed" in o
+        o = run(done=88)
+        assert "Specified work done" in o
+        o = run(passport="uk")
+        assert "No specified work needed" in o
+        o = run(next="third", start="2026-06-01")
+        assert "Finish by " + au(dt.date(2026, 6, 1) + dt.timedelta(days=178)) in o
+        o = run(next="third", start="2027-01-01")
+        assert "headline warn" in o and "179 days" in o and "not 88" not in o
+        o = run(rate="25")
+        assert "below the Horticulture Award" in o
+        o = run(start="")
+        assert "Enter a start date" in o
 
 
 if __name__ == "__main__":
