@@ -231,7 +231,9 @@ GUIDES = {
 <h2>Getting money back when you leave</h2>
 <ul><li><strong>Tax return:</strong> lodge one each year (or before you leave) to make sure you paid the right amount.</li>
 <li><strong>Super:</strong> your employer pays {super} super on top of your pay. When you leave Australia and your visa ends, you can claim it through the Departing Australia Superannuation Payment (DASP). For working holiday makers the ATO taxes DASP at 65%.</li></ul>
-<p class="small muted">Sources: <a href="https://www.ato.gov.au/tax-rates-and-codes/tax-rates-working-holiday-makers">ATO working holiday maker rates</a>.</p>"""),
+<h2>Second or third visa? Regional work rules change in 2027</h2>
+<p>From 1 March 2027 a second working holiday visa needs 120 days of specified work (up from 88) and, unless you hold a UK passport, an invitation before you apply. Check your dates with the <a href="../tools/working-holiday-regional-work.html">working holiday regional work planner</a>.</p>
+<p class="small muted">Sources: <a href="https://www.ato.gov.au/tax-rates-and-codes/tax-rates-working-holiday-makers">ATO working holiday maker rates</a>; <a href="https://immi.homeaffairs.gov.au/visas/getting-a-visa/visa-listing/changes-to-whm-visa-application-rules-subclasses-417-462">Home Affairs: changes to WHM visa application rules</a>.</p>"""),
     "student-visa-tax": ("International student tax in Australia 2026-27: are you a resident?",
         "How international students on a 500 visa are taxed in Australia, the tax-free threshold, work hour limits and how much you take home from part-time work.",
         """<h1>Tax for international students ({year})</h1>
@@ -323,6 +325,7 @@ def index_page() -> str:
   <a class="card" href="tools/payslip-checker.html"><strong>Payslip checker</strong><span>Am I being underpaid? Compare your payslip with your award.</span><em>Check →</em></a>
   <a class="card" href="tools/penalty-rates.html"><strong>Penalty rates and overtime</strong><span>Weekend, public holiday and overtime pay for a shift.</span><em>Calculate →</em></a>
   <a class="card" href="public-holidays/index.html"><strong>Public holidays and holiday pay</strong><span>Every state's public holidays for {"-".join(sorted(holidays.HOL["years"]))}, and what you earn working one.</span><em>See dates →</em></a>
+  <a class="card" href="tools/working-holiday-regional-work.html"><strong>Working holiday regional work</strong><span>88 or 120 days? Your finish date before the 1 March 2027 changes, and farm pay after tax.</span><em>Plan →</em></a>
   <a class="card" href="tools/student-work-hours.html"><strong>Student visa work hours</strong><span>Check your roster against 48 hours a fortnight and see your yearly pay.</span><em>Plan →</em></a>
   <a class="card" href="tools/tax-refund.html"><strong>Tax refund estimator</strong><span>Refund or bill for 2025-26 and 2026-27, with the new $1,000 standard deduction.</span><em>Estimate →</em></a>
   <a class="card" href="tools/novated-lease.html"><strong>Novated lease calculator</strong><span>Electric car FBT exemption, the 2027 changes, and what a lease saves you vs a loan.</span><em>Calculate →</em></a>
