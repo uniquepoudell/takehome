@@ -523,7 +523,9 @@ def penalty_multipliers(a: dict, level: int | None = None) -> dict:
     """Rates read from the award's penalty and overtime tables, only where a row is plain enough to read safely.
     sat/sun/ph: {"perm": 125.0, "casual": 150.0 or None} for ordinary hours; "pt" is added where the award has a
     separate part-time column, and pt_add is the part-time allowance % those columns include (Cleaning: 15).
-    otsun/otph: {"perm", "casual"} for overtime on a Sunday or public holiday.
+    otsun/otph: {"perm", "casual"} for overtime on a Sunday or public holiday; otsat where Saturday overtime has its own
+    rate (Hospitality's "Midnight Friday to midnight Sunday" 200%, which also fills otsun; Restaurants' "Saturday—first 2
+    hours" 175% gives otsat {"hrs": 2, ...} and otsat2 for the hours after).
     ot1: {"hrs": 3, "perm", "casual"} and ot2: {"perm", "casual"} for weekday overtime (first N hours, then after).
     bands: weekday evening/night ordinary hours [{"lab", "perm", "casual", "add" ($ per hour on top)}].
     Rows or columns for particular levels (e.g. "Sunday (Level 1 employees)", "Casual – Level 3 to Level 6") are used
@@ -558,6 +560,21 @@ def penalty_multipliers(a: dict, level: int | None = None) -> dict:
             ot_lab = re.sub(r"^overtime(?:" + _DASH + r"| on an? )", "", lab) if mixed else lab
             if ot_table or (mixed and lab.startswith("overtime")):
                 ot_lab = re.sub(r"\s*\(clauses?\b.*$", "", ot_lab)
+                if re.match(r"^(?:all hours )?(?:from )?midnight friday to midnight sunday$", ot_lab):  # Hospitality: the whole weekend
+                    p, c = cells(row)
+                    if p and p >= 100:
+                        for key in ("otsat", "otsun"):
+                            out.setdefault(key, {"perm": p, "casual": c if c and c >= 100 else None})
+                    continue
+                m = re.match(rf"^saturday(?:{_DASH}(first|after) (\d+) hours?|(?:{_DASH}|\s+)(?:all day|all overtime hours|all time worked))?$", ot_lab)
+                if m:
+                    p, c = cells(row)
+                    key = "otsat2" if m.group(1) == "after" else "otsat"
+                    if p and p >= 100 and key not in out:
+                        out[key] = {"perm": p, "casual": c if c and c >= 100 else None}
+                        if m.group(1) == "first":
+                            out[key]["hrs"] = int(m.group(2))
+                    continue
                 m = re.match(rf"^(sunday|public holiday)(?:(?:{_DASH}|\s+)(?:all day|all overtime hours|all time worked))?$", ot_lab)
                 if m:
                     key = "otsun" if m.group(1) == "sunday" else "otph"
@@ -621,6 +638,70 @@ def payslip_juniors(a: dict) -> tuple[list, list | None]:
     return [], None
 
 
+def _half_up(v: float) -> float:
+    from decimal import Decimal, ROUND_HALF_UP
+    return float(Decimal(str(v)).quantize(Decimal("0.01"), rounding=ROUND_HALF_UP))
+
+
+def _app_weekly(base_weekly: float, pct: float) -> float:
+    """Apprentice weekly rate as the award pay guides print it: base weekly x %, rounded half-up to the cent."""
+    return _half_up(round(base_weekly * pct / 100, 6))
+
+
+def _std_rate(a: dict) -> float | None:
+    """The award's "standard rate" (weekly), worked back from the apprentice rows the award prints in dollars.
+    Only returned when one value reproduces every printed weekly rate to the cent."""
+    printed = [(r["weekly"], r["pcts"][0]) for t in a.get("apprentices") or [] if "standard" in t["base"].lower()
+               for r in t["rows"] if r.get("weekly") and len(r["pcts"]) == 1]
+    if not printed:
+        return None
+    cands = sorted({round(w / p * 100, d) for w, p in printed for d in (1, 2)})
+    for c in cands:
+        if all(abs(_app_weekly(c, p) - w) < 0.005 for w, p in printed):
+            return c
+    return None
+
+
+def _named_base(a: dict, base: str) -> float | None:
+    """Weekly rate of the classification an apprentice table is a % of ("minimum rate for the Electrical worker
+    grade 5", "standard rate (Level 4)"), when exactly one weekly rate in the award's tables matches that name."""
+    m = re.search(r"\b(level|grade)\s*(\d+)\b(?:\s*[—–-]\s*([a-z’' ]+))?", base.lower())
+    if not m:
+        return None
+    pat = re.compile(rf"\b{m.group(1)}\s*{m.group(2)}\b(?![.\d])", re.I)
+    desc = (m.group(3) or "").strip()
+    hits = {r["weekly"] for t in a["tables"] for r in t["rows"] if r.get("weekly") and pat.search(r["name"])
+            and (not desc or desc in r["name"].lower())}
+    return hits.pop() if len(hits) == 1 else None
+
+
+def payslip_apprentices(a: dict) -> list:
+    """Apprentice base rates for the payslip checker: [[label, hourly], ...]. Uses the dollars the award prints, or
+    the award's % of a base rate where that base can be found in the award itself (its printed standard rate, or a
+    uniquely named classification). Tables we can't put a dollar figure on are left out."""
+    out = []
+    std = _std_rate(a)
+    for t in a.get("apprentices") or []:
+        b = t["base"].lower()
+        named = _named_base(a, t["base"])
+        bw = named if named else (std if b in ("standard rate", "standard weekly rate") else None)
+        cols = t["columns"] or [""]
+        title_ = re.sub(r"\s*\((?:nominal term|started on or after[^)]*|start january[^)]*)\)", "", t["title"]).strip()
+        title_ = re.sub(r"\s+minimum rates\b", "", title_)
+        for r in t["rows"]:
+            for i, col in enumerate(cols):
+                if r.get("hourly") and len(cols) == 1:
+                    h = r["hourly"]
+                elif bw and i < len(r["pcts"]):
+                    h = _half_up(_app_weekly(bw, r["pcts"][i]) / 38)
+                else:
+                    continue
+                lab = f"{title_}: {r['stage']}" + (f" ({col[:1].lower() + col[1:]})" if col else "")
+                if not any(o[0] == lab for o in out):
+                    out.append([lab[:110], h])
+    return out
+
+
 def payslip_data(data: list[dict]) -> list[dict]:
     """Compact award data for the payslip checker (embedded in the page).
     levels: [name, hourly, weekly, index into pens, level number]; pens: penalty rates per distinct level group."""
@@ -639,7 +720,8 @@ def payslip_data(data: list[dict]) -> list[dict]:
             levels.append([clean_name(r["name"])[:80], r["hourly"], r.get("weekly") or round(r["hourly"] * 38, 2), pens.index(p), lv])
         jun, jlv = payslip_juniors(a)
         res.append({"slug": a["slug"], "short": a["short"], "name": a["name"], "source": a["source"], "fetched": a["fetched"],
-                    "levels": levels, "pen": penalty_multipliers(a), "pens": pens, "jun": jun, "jlv": jlv})
+                    "levels": levels, "pen": penalty_multipliers(a), "pens": pens, "jun": jun, "jlv": jlv,
+                    "app": payslip_apprentices(a)})
     return res
 
 
@@ -651,6 +733,7 @@ def payslip_page(data: list[dict], page, ad_slot, cross_sell) -> str:
                  for k, lab, h, m in [("ord", "Weekday ordinary", 30, 100), ("b0", "Weekday evening", 0, ""), ("b1", "Weekday night", 0, ""),
                                       ("sat", "Saturday", 0, ""), ("sun", "Sunday", 0, ""), ("ph", "Public holiday", 0, ""),
                                       ("ot1", "Overtime (first hours)", 0, ""), ("ot2", "Overtime (after that)", 0, ""),
+                                      ("otsat", "Saturday overtime", 0, ""), ("otsat2", "Saturday overtime (after that)", 0, ""),
                                       ("otsun", "Sunday overtime", 0, ""), ("otph", "Public holiday overtime", 0, ""), ("oth", "Other (shift loading)", 0, "")])
     with_pen = ", ".join(a["short"] for a in pd if any(p.get(k) for p in a["pens"] for k in ("sat", "sun", "ph")))
     with_ot = ", ".join(a["short"] for a in pd if any(p.get("ot1") for p in a["pens"]))
@@ -658,6 +741,8 @@ def payslip_page(data: list[dict], page, ad_slot, cross_sell) -> str:
     with_pt = ", ".join(a["short"] for a in pd if any(p.get("pt_add") for p in a["pens"]))
     with_band = ", ".join(a["short"] for a in pd if any(p.get("bands") for p in a["pens"]))
     with_jun = ", ".join(a["short"] for a in pd if a["jun"])
+    with_app = ", ".join(a["short"] for a in pd if a["app"])
+    with_otsat = ", ".join(a["short"] for a in pd if any(p.get("otsat") for p in a["pens"]))
     body = f"""<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}tools/index.html">Work tools</a> › Payslip checker</p>
 <article><h1>Payslip checker: am I being underpaid?</h1>
 <p class="lead">Pick your award and level, enter the hours on your payslip, then the gross pay, tax withheld and super it shows. We compare it with the award minimum, an estimate of tax withheld and the 12% super guarantee. Nothing you type leaves your device.</p>
@@ -667,7 +752,8 @@ def payslip_page(data: list[dict], page, ad_slot, cross_sell) -> str:
 <label class="field"><span>Employment</span><select id="emp"><option value="perm">Full time</option><option value="pt">Part time</option><option value="casual">Casual</option></select></label>
 <label class="field"><span>Pay period</span><select id="weeks"><option value="1">Weekly</option><option value="2">Fortnightly</option></select></label></div>
 <div class="row"><label class="field" id="age-field"><span>Age</span><select id="age"><option value="">21 or older</option></select><small id="age-note"></small></label>
-<label class="field"><span>Base hourly rate ($)</span><input id="base" type="number" inputmode="decimal" step="any" value=""><small>Award minimum for the level and age. Apprentices: type your own rate.</small></label></div>
+<label class="field" id="app-field"><span>Apprentice</span><select id="app"><option value="">Not an apprentice</option></select><small id="app-note"></small></label>
+<label class="field"><span>Base hourly rate ($)</span><input id="base" type="number" inputmode="decimal" step="any" value=""><small>Award minimum for the level, age or apprentice year. You can type your own.</small></label></div>
 <h3>Hours on the payslip</h3>
 <p class="small muted">Rates are % of the base rate. Casual rates include the 25% loading. We fill in evening, weekend, public holiday and overtime rates where the award table is clear; a blank rate means check your award and type it in. Some evening rates add a fixed amount per hour, shown in the row name.</p>
 <div class="grid-hours">{hr}</div>
@@ -680,12 +766,13 @@ def payslip_page(data: list[dict], page, ad_slot, cross_sell) -> str:
 </form>
 <p class="small muted" id="ps-source"></p>
 <h2>How the check works</h2>
-<ul><li><strong>Award minimum:</strong> hours times the award's minimum hourly rate for your level, times the rate % for each kind of hour. Casual ordinary hours get the 25% casual loading. Junior rates are the award's % of the adult rate for your age, worked out the way Fair Work does it (from the weekly rate). Allowances, apprentice rates and your actual roster rules are not included, so treat a small gap as a reason to check, not proof.</li>
-<li><strong>Overtime:</strong> enter weekday overtime split into the first hours and the rest (the award says how many hours count as "first", usually 2 or 3 a day). Overtime on a Sunday or public holiday has its own rows, because it usually pays 200% and 250%.</li>
+<ul><li><strong>Award minimum:</strong> hours times the award's minimum hourly rate for your level, times the rate % for each kind of hour. Casual ordinary hours get the 25% casual loading. Junior rates are the award's % of the adult rate for your age, worked out the way Fair Work does it (from the weekly rate). Apprentice rates are the award's dollar rate for your year or stage (see below). Allowances and your actual roster rules are not included, so treat a small gap as a reason to check, not proof.</li>
+<li><strong>Overtime:</strong> enter weekday overtime split into the first hours and the rest (the award says how many hours count as "first", usually 2 or 3 a day). Overtime on a Sunday or public holiday has its own rows, because it usually pays 200% and 250%. A few awards also set their own Saturday overtime rate (Hospitality: 200% for all weekend overtime; Restaurants: 175% for the first 2 hours on a Saturday, then 200%), and those awards show a Saturday overtime row.</li>
+<li><strong>Apprentices:</strong> pick your apprenticeship and year to use the award's apprentice rate as the base. Penalty and overtime percentages then apply to that rate. We list a stage only where the award prints the dollar rate, or where its percentage is of a rate the award itself names (for example "the minimum rate for the Electrical worker grade 5"); worked out as that weekly rate times the %, rounded to the cent, divided by 38. Adult apprentices (21 and over) and school-based apprentices can have higher or different rates, so check the award.</li>
 <li><strong>Part time:</strong> most awards pay part-time staff the full-time rates. A few, like Cleaning, give part-time staff an allowance on top (15% in the Cleaning award's table): pick "Part time" there and we use the award's part-time column.</li>
 <li><strong>Tax withheld:</strong> a rough estimate from yearly tax on this pay repeated all year. Your employer uses the ATO withholding schedules, which round differently, so a gap of a few dollars is normal. For the exact figure use the <a href="https://www.ato.gov.au/calculators-and-tools/tax-withheld-calculator">ATO tax withheld calculator</a>.</li>
 <li><strong>Super:</strong> 12% of ordinary time earnings. Penalty rates for ordinary hours count; overtime doesn't (ATO list of <a href="https://www.ato.gov.au/businesses-and-organisations/super-for-employers/paying-super-contributions/how-much-super-to-pay/list-of-payments-that-are-ordinary-time-earnings">payments that are ordinary time earnings</a>).</li></ul>
-<p>Filled in automatically from the award tables: weekend and public holiday rates for {esc(with_pen) or "none yet"}; evening and night rates for {esc(with_band) or "none yet"}; weekday overtime for {esc(with_ot) or "none yet"}; Sunday and public holiday overtime for {esc(with_otsun) or "none yet"}; part-time rates for {esc(with_pt) or "none yet"}; junior rates by age for {esc(with_jun) or "none yet"}. For other awards, find the rates on your <a href="{up}pay-rates/index.html">award page</a> or use the <a href="https://calculate.fairwork.gov.au/">Fair Work pay calculator</a>.</p>
+<p>Filled in automatically from the award tables: weekend and public holiday rates for {esc(with_pen) or "none yet"}; evening and night rates for {esc(with_band) or "none yet"}; weekday overtime for {esc(with_ot) or "none yet"}; Sunday and public holiday overtime for {esc(with_otsun) or "none yet"}; Saturday overtime for {esc(with_otsat) or "none yet"}; apprentice rates for {esc(with_app) or "none yet"}; part-time rates for {esc(with_pt) or "none yet"}; junior rates by age for {esc(with_jun) or "none yet"}. For other awards, find the rates on your <a href="{up}pay-rates/index.html">award page</a> or use the <a href="https://calculate.fairwork.gov.au/">Fair Work pay calculator</a>.</p>
 <h2>If your pay looks short</h2>
 <p>Check your award level and hours first, then raise it with your employer in writing. The <a href="https://www.fairwork.gov.au/pay-and-wages/paying-wages/pay-slips">Fair Work Ombudsman</a> explains what a payslip must show and can help for free, whatever your visa. This page is general information, not legal or tax advice.</p>
 </article>

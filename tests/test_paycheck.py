@@ -212,7 +212,7 @@ def test_penalty_multipliers():
     # Sunday and public holiday overtime
     assert r["otsun"] == {"perm": 200.0, "casual": 225.0} and r["otph"] == {"perm": 250.0, "casual": 275.0}
     assert awards.penalty_multipliers(data["security"])["otph"] == {"perm": 250.0, "casual": None}
-    assert "otsun" not in awards.penalty_multipliers(data["hospitality"])  # "Midnight Friday to midnight Sunday" covers Saturday too
+    assert awards.penalty_multipliers(data["hospitality"])["otsun"] == {"perm": 200.0, "casual": None}  # "Midnight Friday to midnight Sunday"
     # Cleaning: separate full-time, part-time (incl. 15% allowance) and casual columns; whole-shift loadings
     cl = awards.penalty_multipliers(data["cleaning"])
     assert cl["sat"] == {"perm": 150.0, "casual": 175.0, "pt": 165.0} and cl["sun"]["pt"] == 215.0 and cl["pt_add"] == 15.0
@@ -239,7 +239,7 @@ def test_penalty_multipliers():
     assert awards.level_no("Introductory Level") == 0 and awards.level_no("Fast food employee level 3—in charge of 2 or more people") == 3
     assert awards.level_no("Clerical") is None
     fake = {"penalties": [[["Overtime worked on", "Rate"], ["Saturday", "150%"]], [["Period", "Full-time", "Casual"], ["Saturday—between 7 am and 6 pm", "133", "150"], ["Sunday", "100% plus $2.95", "125%"]]]}
-    assert awards.penalty_multipliers(fake) == {}
+    assert awards.penalty_multipliers(fake) == {"otsat": {"perm": 150.0, "casual": None}}  # overtime, never the ordinary Saturday rate
 
 
 def test_payslip_page():
@@ -774,6 +774,72 @@ console.log(out.innerHTML);
         assert "below the Horticulture Award" in o
         o = run(start="")
         assert "Enter a start date" in o
+
+
+def test_payslip_apprentices_and_saturday_overtime():
+    import awards
+    data = {a["slug"]: a for a in json.loads((HERE / "awards.json").read_text())["awards"]}
+    # standard rate worked back from printed apprentice dollars reproduces every printed weekly rate
+    std = awards._std_rate(data["hospitality"])
+    assert std and all(abs(awards._app_weekly(std, r["pcts"][0]) - r["weekly"]) < 0.005
+                       for t in data["hospitality"]["apprentices"] for r in t["rows"] if r.get("weekly") and len(r["pcts"]) == 1)
+    assert awards._std_rate(data["retail"]) is None  # retail prints no dollars: no guessing
+    assert awards.payslip_apprentices(data["retail"]) == [] and awards.payslip_apprentices(data["aged-care"]) == []
+    # electrical: % of the Electrical worker grade 5 weekly rate, half-up to the cent, / 38
+    g5 = next(r["weekly"] for r in data["electrical"]["tables"][0]["rows"] if r["name"].endswith("grade 5"))
+    el = dict(awards.payslip_apprentices(data["electrical"]))
+    lab = next(k for k in el if "1st year (completed Year 12)" in k)
+    assert el[lab] == awards._half_up(awards._app_weekly(g5, 55) / 38)
+    # printed dollars are used as printed
+    hb = dict(awards.payslip_apprentices(data["hair-beauty"]))
+    assert hb["Hairdressing apprentice—has completed Year 12: 1st year"] == 16.2
+    # an ambiguous named base is skipped
+    fake = {"tables": [{"rows": [{"name": "Level 4", "weekly": 1000.0}]}, {"rows": [{"name": "Level 4", "weekly": 1100.0}]}]}
+    assert awards._named_base(fake, "Level 4") is None
+    assert awards._named_base({"tables": fake["tables"][:1]}, "standard rate (Level 4)") == 1000.0
+    # Saturday overtime
+    ho = awards.penalty_multipliers(data["hospitality"])
+    assert ho["otsat"]["perm"] == 200 and ho["otsun"]["perm"] == 200 and "otsat2" not in ho
+    re_ = awards.penalty_multipliers(data["restaurant"])
+    assert re_["otsat"] == {"perm": 175.0, "casual": None, "hrs": 2} and re_["otsat2"]["perm"] == 200
+    assert "otsat" not in awards.penalty_multipliers(data["retail"])  # Monday to Saturday overtime stays in ot1/ot2
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "payslip-checker.html").read_text()
+    assert 'id="r_otsat"' in html and 'id="app"' in html
+    assert "Saturday overtime for Hospitality, Restaurants and cafes;" in html
+    assert "apprentice rates for Hospitality, Restaurants and cafes, Childcare" in html
+
+
+def test_payslip_saturday_overtime_js():
+    """Saturday overtime rows count in the total but not for super."""
+    if not shutil.which("node"):
+        print("skip test_payslip_saturday_overtime_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+var R = JSON.parse(process.argv[2]); window.RATES = R; window.PAYSLIP = JSON.parse(process.argv[3]);
+window.PayCalc = require(process.argv[4]);
+var vals = {award: "0", emp: "perm", weeks: "1", base: "16.20", app: "0", h_ord: "38", m_ord: "100", h_otsat: "2", m_otsat: "175",
+  h_otsat2: "1", m_otsat2: "200", gross: "", tax: "", super: "", kind: "resident"};
+var form = {getAttribute: function () { return "payslip"; }, addEventListener: function () {},
+  querySelector: function (s) { if (s === ".tool-out") return out; var id = s.slice(1);
+    return {value: vals[id] === undefined ? "0" : vals[id], getAttribute: function (a) { return a === "data-add" ? "0" : id + " hours"; }}; }};
+var out = {};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[5]);
+console.log(out.innerHTML);
+"""
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "payslip-checker.html").read_text()
+        data = html.split("window.PAYSLIP=", 1)[1].split(";</script>", 1)[0]
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        f = Path(d) / "t.js"; f.write_text(js)
+        res = subprocess.run(["node", str(f), rates, data, str(HERE / "static" / "calc.js"), str(HERE / "static" / "tools.js")], capture_output=True, text=True)
+        assert res.returncode == 0, res.stderr
+        o = res.stdout
+        # 38 x 16.20 = 615.60; 2 x 28.35 = 56.70; 1 x 32.40 = 32.40; total 704.70; super 12% of 615.60 = 73.87
+        assert "$704.70" in o and "$73.87" in o and "apprentice rate" in o, o
 
 
 if __name__ == "__main__":
