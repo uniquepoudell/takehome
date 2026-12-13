@@ -99,13 +99,13 @@
     payslip: function (f) {
       var D = window.PAYSLIP || [], a = D[+$(f, "award")] || {}, casual = $(f, "emp") === "casual", wk = +$(f, "weeks") || 1;
       var base = n(f, "base"), total = 0, ote = 0, rows = [], missing = [];
-      ["ord", "b0", "b1", "sat", "sun", "ph", "ot1", "ot2", "otsun", "otph", "oth"].forEach(function (k) {
+      ["ord", "b0", "b1", "sat", "sun", "ph", "ot1", "ot2", "otsat", "otsat2", "otsun", "otph", "oth"].forEach(function (k) {
         var h = n(f, "h_" + k), m = n(f, "m_" + k);
         if (!h) return;
         var mi = f.querySelector("#m_" + k), add = parseFloat(mi.getAttribute("data-add")) || 0;
         var lab = f.querySelector("#h_" + k).getAttribute("aria-label").replace(" hours", "");
         if (!m) { missing.push(lab); return; }
-        var rate = base * m / 100 + add, pay = h * rate; total += pay; if (!/^ot(1|2|sun|ph)$/.test(k)) ote += pay;
+        var rate = base * m / 100 + add, pay = h * rate; total += pay; if (!/^ot(1|2|sat2?|sun|ph)$/.test(k)) ote += pay;
         rows.push([lab, h + " hrs", fmt.format(rate) + "/hr", fmt.format(pay)]);
       });
       var gross = n(f, "gross"), taxPaid = $(f, "tax") === "" ? null : n(f, "tax"), supPaid = $(f, "super") === "" ? null : n(f, "super");
@@ -127,7 +127,7 @@
       if (taxPaid !== null && Math.abs(taxPaid - est) > Math.max(10, est * 0.1)) notes.push("Tax withheld differs from our estimate by " + fmt.format(Math.abs(taxPaid - est)) + ". Check your tax file number declaration (tax-free threshold, HELP debt, visa) and the ATO tax withheld calculator.");
       if (supPaid !== null && supPaid + 0.5 < sup) notes.push("Super looks " + fmt.format(sup - supPaid) + " lower than 12% of ordinary hours pay. Check your super fund account or ask your employer.");
       if (notes.length) out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
-      out += '<p class="small muted">Estimates only. HELP repayments, allowances, salary sacrifice and apprentice rates are not included unless you change the base rate.</p>';
+      out += '<p class="small muted">Estimates only. HELP repayments, allowances and salary sacrifice are not included.' + ($(f, "app") ? " Base rate is the award's apprentice rate for the stage you picked." : "") + "</p>";
       return out;
     },
     super: function (f) {
@@ -385,6 +385,9 @@
       var o1 = pen.ot1, o2 = pen.ot2;
       setRow("ot1", o1 ? "Overtime (first " + o1.hrs + " hrs a day)" : "Overtime (first hours)", pick(o1));
       setRow("ot2", o1 ? "Overtime (after " + o1.hrs + " hrs)" : "Overtime (after that)", pick(o2));
+      var s1 = pen.otsat, s2 = pen.otsat2;
+      setRow("otsat", s1 ? (s1.hrs ? "Saturday overtime (first " + s1.hrs + " hrs)" : pen.otsun && pen.otsun.perm === s1.perm ? "Saturday overtime (all weekend overtime " + s1.perm + "%)" : "Saturday overtime") : null, pick(s1), 0, !!s1);
+      setRow("otsat2", s1 && s1.hrs ? "Saturday overtime (after " + s1.hrs + " hrs)" : null, pick(s2), 0, !!s2);
       setRow("otsun", null, pick(pen.otsun));
       setRow("otph", null, pick(pen.otph));
       var src = document.getElementById("ps-source");
@@ -405,16 +408,25 @@
       if (!l) return;
       var rate = l[1];
       if (j !== "" && a.jun[+j]) rate = Math.round(Math.round(l[2] * a.jun[+j][1]) / 38) / 100;
+      var p = q("app").value;
+      if (p !== "" && a.app && a.app[+p]) rate = a.app[+p][1];
+      q("age").disabled = p !== "";
       q("base").value = rate.toFixed(2);
+    }
+    function apps() {
+      var a = cur().a, sel = q("app"), has = a.app && a.app.length;
+      sel.innerHTML = '<option value="">Not an apprentice</option>' + (has ? a.app.map(function (p, i) { return '<option value="' + i + '">' + esc(p[0]) + " ($" + p[1].toFixed(2) + ")</option>"; }).join("") : "");
+      sel.disabled = !has;
+      q("app-note").textContent = has ? "Award apprentice rate for your year or stage." : "No apprentice rate we can work out for this award.";
     }
     function levels() {
       var a = cur().a;
       q("level").innerHTML = a.levels.map(function (l, i) { return '<option value="' + i + '">' + esc(l[0]) + "</option>"; }).join("");
-      q("age").value = ""; ages(); base(); rates();
+      q("age").value = ""; ages(); apps(); base(); rates();
     }
     f.addEventListener("input", function (e) {
       var id = e.target.id;
-      if (id === "award") levels(); else if (id === "level") { ages(); base(); rates(); } else if (id === "age") base(); else if (id === "emp") rates();
+      if (id === "award") levels(); else if (id === "level") { ages(); base(); rates(); } else if (id === "age" || id === "app") base(); else if (id === "emp") rates();
     });
     var want = (location.search.match(/[?&]award=([a-z0-9-]+)/) || [])[1];
     D.forEach(function (a, i) { if (a.slug === want) q("award").value = i; });
