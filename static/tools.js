@@ -295,6 +295,49 @@
       out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
       return out;
     },
+    abn: function (f) {
+      var A = R.abn, kind = $(f, "kind") || "resident", help = $(f, "help") === "yes", ride = $(f, "ride") === "yes";
+      var inv = Math.max(0, n(f, "invoiced")), exp = Math.max(0, n(f, "expenses")), wages = Math.max(0, n(f, "wages"));
+      var withheld = Math.max(0, n(f, "withheld")), sup = Math.max(0, n(f, "super")), emp = Math.max(0, n(f, "emprate")), ph = Math.max(0, n(f, "phdays"));
+      var netBiz = Math.max(0, inv - exp), taxable = Math.max(0, wages + netBiz - sup);
+      var c = P.calculate(R, taxable, kind, false), basic = P.bracketTax(taxable, R[kind]);
+      var share = taxable <= 0 || netBiz >= taxable ? 1 : netBiz / taxable;
+      var sbito = Math.min(A.sbito_max, A.sbito_rate * basic * share, c.income_tax);
+      var hl = help ? P.helpRepay(R, taxable + sup) : 0, total = c.income_tax - sbito + c.medicare + hl;
+      var w = P.calculate(R, wages, kind, false), wTotal = w.total_tax + (help ? P.helpRepay(R, wages) : 0);
+      var aside = Math.max(0, total - wTotal), owing = total - withheld, take = wages + netBiz - total - sup;
+      var r2 = function (v) { return Math.round(v * 100) / 100; };
+      var out = big(fmt.format(r2(aside)), "to set aside from your ABN income for tax this year" + (netBiz ? " (" + Math.round(aside / netBiz * 100) + "% of your profit, about " + fmt0.format(aside / 52) + " a week)" : ""));
+      var rows = [["ABN income (ex-GST) less business expenses", fmt.format(netBiz)]];
+      if (wages) rows.push(["Plus wages from a job", fmt.format(wages)]);
+      if (sup) rows.push(["Less personal super contributions you claim", "\u2212" + fmt.format(sup)]);
+      rows.push(["Taxable income", fmt.format(taxable)],
+        ["Income tax before the small business offset", fmt.format(c.income_tax)],
+        ["Small business income tax offset", "\u2212" + fmt.format(r2(sbito))]);
+      if (c.medicare) rows.push(["Medicare levy", fmt.format(c.medicare)]);
+      if (hl) rows.push(["HELP / student loan repayment", fmt.format(r2(hl))]);
+      rows.push(["Total tax for the year", fmt.format(r2(total))]);
+      if (wages) rows.push(["Less tax already withheld from your wages", "\u2212" + fmt.format(withheld)],
+        [owing >= 0 ? "Left to pay when you lodge" : "Refund when you lodge", fmt.format(r2(Math.abs(owing)))]);
+      rows.push(["Take-home after tax" + (sup ? " and super contributions" : ""), fmt.format(r2(take))]);
+      out += table(rows, ["Yearly estimate", ""]);
+      var notes = [];
+      if (ride) notes.push("Rideshare and taxi drivers must register for GST from the first dollar, whatever their turnover, and add 10% GST to fares (the platform usually does this). Register within " + A.gst_register_days + " days of starting.");
+      else if (inv >= A.gst_threshold) notes.push("Your ABN turnover is " + fmt0.format(A.gst_threshold) + " or more, so you must register for GST within " + A.gst_register_days + " days and add 10% GST to your invoices. The figures above are without GST.");
+      else notes.push("Under " + fmt0.format(A.gst_threshold) + " a year you don't have to register for GST (rideshare and taxi drivers must). If you choose to, add 10% to your invoices and pay it to the ATO.");
+      if (netBiz >= A.payg_income && total >= A.payg_tax) notes.push("After you lodge a return with " + fmt0.format(A.payg_income) + " or more of business income and " + fmt0.format(A.payg_tax) + " or more of tax payable, the ATO usually puts you on quarterly PAYG instalments, so you pay this year's tax as you go. You can also start them yourself.");
+      if (sbito >= A.sbito_max) notes.push("The small business income tax offset is capped at " + fmt0.format(A.sbito_max) + " a year.");
+      if (kind !== "resident") notes.push("Check you can work on an ABN under your visa conditions. " + (kind === "whm" ? "Working holiday makers pay 15% from the first dollar on all their income, ABN income included." : "Foreign residents pay 30% from the first dollar, have no tax-free threshold and don't pay the Medicare levy."));
+      if (inv - exp < 0) notes.push("Your expenses are more than your ABN income. A business loss may not reduce your other income this year: the non-commercial loss rules can defer it. We show it as $0.");
+      out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+      if (emp) {
+        var weeks = 52 - A.annual_leave_weeks - (A.personal_leave_days + ph) / 5, need = emp * 52 * (1 + R.super_rate) / weeks;
+        out += "<h3>ABN rate vs an employee job</h3>" + table([["Employee base rate", fmt.format(emp) + "/hr"],
+          ["Weeks you can bill (after " + A.annual_leave_weeks + " weeks leave, " + A.personal_leave_days + " sick days, " + ph + " public holidays)", weeks.toFixed(1)],
+          ["ABN rate needed to match pay, paid leave and " + Math.round(R.super_rate * 100) + "% super", fmt.format(r2(need)) + "/hr"]]);
+      }
+      return out;
+    },
     student: function (f) {
       var lim = (window.STUDENT_LIMIT || 48), rate = Math.max(0, n(f, "rate")), w1 = Math.max(0, n(f, "w1")), w2 = Math.max(0, n(f, "w2"));
       var research = $(f, "course") === "research", kind = $(f, "kind") || "resident";
