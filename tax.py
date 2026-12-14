@@ -214,3 +214,40 @@ def novated(salary: float, price: float, ev: bool = True, after_2027: bool = Fal
             "pre": round(pre, 2), "post": round(post, 2), "rfb": rfb, "net_before": base["net"], "net_after": round(net, 2),
             "lease_cost": round(lease_cost, 2), "tax_saved": round(tax_saved, 2), "loan_cost": round(loan_cost, 2),
             "saving": round(loan_cost - lease_cost, 2), "term_saving": round((loan_cost - lease_cost) * years, 2)}
+
+
+def abn(invoiced: float, expenses: float = 0.0, wages: float = 0.0, withheld: float = 0.0, super_ded: float = 0.0,
+        kind: str = "resident", has_help: bool = False, rideshare: bool = False,
+        emp_rate: float = 0.0, ph_days: float = 10.0) -> dict:
+    """Sole trader (ABN) tax estimate for the current income year. Facts in RATES['abn'].
+    - Net business income = invoiced (ex-GST) - expenses, floored at 0 (losses: non-commercial loss rules, not modelled).
+    - Taxable income = wages + net business income - personal super deduction (floored at 0).
+    - Small business income tax offset = 16% x basic income tax liability (tax at ordinary rates before offsets,
+      no Medicare levy) x min(1, net business income / taxable income), capped at $1,000; it can't take income tax below 0.
+    - HELP uses repayment income = taxable income + personal deductible super (reportable super).
+    - Set aside = total tax with the ABN income minus total tax on the wages alone.
+    - Employee comparison: an employee on emp_rate gets paid for 52 weeks + super; an ABN worker bills only the weeks
+      left after 4 weeks annual leave, 10 days personal leave and ph_days public holidays."""
+    A = RATES["abn"]
+    invoiced, expenses, wages = max(0.0, invoiced), max(0.0, expenses), max(0.0, wages)
+    net_biz = max(0.0, invoiced - expenses)
+    taxable = max(0.0, wages + net_biz - max(0.0, super_ded))
+    c = calculate(taxable, kind, False)
+    basic = bracket_tax(taxable, RATES[kind])
+    share = 1.0 if taxable <= 0 or net_biz >= taxable else net_biz / taxable
+    sbito = min(A["sbito_max"], A["sbito_rate"] * basic * share, c["income_tax"])
+    hl = help_repayment(taxable + max(0.0, super_ded)) if has_help else 0.0
+    total = c["income_tax"] - sbito + c["medicare"] + hl
+    w = calculate(wages, kind, False)
+    w_total = w["total_tax"] + (help_repayment(wages) if has_help else 0.0)
+    aside = max(0.0, total - w_total)
+    weeks = 52 - A["annual_leave_weeks"] - (A["personal_leave_days"] + ph_days) / 5
+    need = emp_rate * 52 * (1 + RATES["super_rate"]) / weeks if emp_rate else 0.0
+    return {"net_biz": round(net_biz, 2), "taxable": round(taxable, 2), "basic": round(basic, 2), "sbito": round(sbito, 2),
+            "income_tax": round(c["income_tax"] - sbito, 2), "medicare": c["medicare"], "help": round(hl, 2),
+            "total": round(total, 2), "owing": round(total - max(0.0, withheld), 2), "aside": round(aside, 2),
+            "aside_pct": aside / net_biz if net_biz else 0.0,
+            "take_home": round(wages + net_biz - total - max(0.0, super_ded), 2),
+            "gst_must": rideshare or invoiced >= A["gst_threshold"],
+            "payg_likely": net_biz >= A["payg_income"] and total >= A["payg_tax"],
+            "work_weeks": weeks, "need_rate": round(need, 2)}

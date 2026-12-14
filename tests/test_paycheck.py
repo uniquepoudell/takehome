@@ -842,6 +842,62 @@ console.log(out.innerHTML);
         assert "$704.70" in o and "$73.87" in o and "apprentice rate" in o, o
 
 
+def test_abn_py():
+    r = tax.abn(80000, 5000)
+    # $75,000 taxable: 4,020 + 30,000 x 30% = 13,020 basic; offset capped at $1,000; Medicare 1,500
+    assert r["basic"] == 13020 and r["sbito"] == 1000 and r["total"] == 13520 and r["gst_must"] and r["payg_likely"]
+    r = tax.abn(30000, 2000, wages=50000, withheld=8000, emp_rate=35)
+    # 16% x 13,920 x 28,000/78,000 = 799.51
+    assert abs(r["sbito"] - 799.51) < 0.01 and not r["gst_must"] and abs(r["need_rate"] - 35 * 52 * 1.12 / 44) < 0.01
+    assert r["owing"] == round(r["total"] - 8000, 2)
+    assert tax.abn(20000, rideshare=True)["gst_must"] and tax.abn(15000)["sbito"] == 0  # under tax-free threshold
+    assert tax.abn(1000, 5000)["net_biz"] == 0
+    w = tax.abn(40000, kind="whm")
+    assert w["medicare"] == 0 and abs(w["sbito"] - 960) < 0.01  # 15% x 40,000 = 6,000; 16% = 960
+
+
+def test_abn_page_and_js():
+    if not shutil.which("node"):
+        print("skip test_abn_page_and_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+window.RATES = JSON.parse(process.argv[2]);
+window.PayCalc = require(process.argv[5]);
+var vals = JSON.parse(process.argv[4]);
+var out = {};
+var form = {getAttribute: function () { return "abn"; }, addEventListener: function () {},
+  querySelector: function (s) { if (s === ".tool-out") return out; return {value: vals[s.slice(1)]}; }};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 || s.indexOf("phpay") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[3]);
+console.log(out.innerHTML);
+"""
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "abn-tax.html").read_text()
+        assert 'data-tool="abn"' in html and "$75,000" in html and "16%" in html and "small-business-income-tax-offset" in html
+        assert "tools/abn-tax.html" in (Path(d) / "pay" / "index.html").read_text()
+        assert "abn-tax.html" in (Path(d) / "pay" / "tools" / "tax-refund.html").read_text()
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        assert "abn_sources" not in rates
+        f = Path(d) / "t.js"; f.write_text(js)
+        cases = [dict(invoiced=80000, expenses=5000), dict(invoiced=30000, expenses=2000, wages=50000, withheld=8000),
+                 dict(invoiced=60000, help="yes", super=5000), dict(invoiced=40000, kind="whm", ride="yes"),
+                 dict(invoiced=120000, expenses=10000, kind="foreign", emprate=0)]
+        for c in cases:
+            vals = {"invoiced": "0", "expenses": "0", "wages": "0", "withheld": "0", "super": "0", "kind": "resident", "help": "no", "ride": "no", "emprate": "35", "phdays": "10"}
+            vals.update({k: str(v) for k, v in c.items()})
+            res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "tools.js"), json.dumps(vals), str(HERE / "static" / "calc.js")], capture_output=True, text=True)
+            assert res.returncode == 0, res.stderr
+            r = tax.abn(c["invoiced"], c.get("expenses", 0), c.get("wages", 0), c.get("withheld", 0), c.get("super", 0), c.get("kind", "resident"),
+                        c.get("help") == "yes", c.get("ride") == "yes", c.get("emprate", 35))
+            for k in ("aside", "total", "take_home", "sbito"):
+                assert f"${r[k]:,.2f}" in res.stdout, (c, k, r[k], res.stdout[:800])
+            if c.get("emprate", 35):
+                assert f"${r['need_rate']:,.2f}/hr" in res.stdout
+            assert ("must register for GST" in res.stdout) == r["gst_must"], c
+            assert "Check your numbers" not in res.stdout
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
