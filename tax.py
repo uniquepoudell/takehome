@@ -251,3 +251,68 @@ def abn(invoiced: float, expenses: float = 0.0, wages: float = 0.0, withheld: fl
             "gst_must": rideshare or invoiced >= A["gst_threshold"],
             "payg_likely": net_biz >= A["payg_income"] and total >= A["payg_tax"],
             "work_weeks": weeks, "need_rate": round(need, 2)}
+
+
+def _nes_lookup(tbl, x: float, strict: bool) -> float:
+    for upper, v in tbl:
+        if upper is None or (x < upper if strict else x <= upper):
+            return v
+    return 0
+
+
+def final_pay(reason: str, age: float, years: float, weekly: float, hours: float = 38.0, al_hours: float = 0.0,
+              loading: bool = False, lsl_hours: float = 0.0, in_lieu: bool = True, small_biz: bool = False,
+              other_income: float = 0.0, offered: float = 0.0) -> dict:
+    """Final pay on leaving a job and the tax on it, for an Australian resident paid in the current income year.
+    reason: 'redundancy' (employer ends the job because it no longer exists), 'dismissal' (other employer-initiated
+    ending, not serious misconduct) or 'resign'. Facts in RATES['final_pay'] (ATO Schedule 11 / 7) and work.json (NES).
+    - Notice: NES weeks by service (+1 week if over 45 with 2+ years), paid only if in_lieu.
+    - Redundancy pay: NES weeks by service (0 for small business), or `offered` if more than 0.
+    - Genuine redundancy (redundancy and under age-pension age): redundancy + notice in lieu are tax-free up to
+      base + per-year x completed years; the rest is an ETP under the ETP cap only. Unused leave taxed at 32% max.
+    - Otherwise: notice in lieu (and non-genuine redundancy pay) is an ETP under the smaller of the ETP cap and the
+      whole-of-income cap ($180,000 less other taxable income, unused leave and any ETP-cap-only amount).
+      Unused leave (accrued after 17 Aug 1993) is taxed at marginal rates on top of other income.
+    - ETP rate up to the cap: 17% at or over preservation age (60), else 32%; 47% above the cap (Medicare included).
+    - Super: 12% on notice in lieu only (qualifying earnings); none on unused leave or redundancy pay."""
+    F = RATES["final_pay"]
+    work = json.loads((Path(__file__).resolve().parent / "work.json").read_text(encoding="utf-8"))
+    weekly, hours, years = max(0.0, weekly), max(1.0, hours), max(0.0, years)
+    hourly = weekly / hours
+    nw = _nes_lookup(work["notice_weeks"], years, False) if years > 0 else 0
+    if age > 45 and years >= 2:
+        nw += work["notice_over45_extra"]
+    notice = nw * weekly if in_lieu else 0.0
+    red_weeks = 0 if (reason != "redundancy" or small_biz) else _nes_lookup(work["redundancy_weeks"], years, True)
+    red = offered if (reason == "redundancy" and offered > 0) else red_weeks * weekly
+    al = max(0.0, al_hours) * hourly
+    load = al * work["leave_loading"] if loading else 0.0
+    lsl = max(0.0, lsl_hours) * hourly
+    leave = al + load + lsl
+    genuine = reason == "redundancy" and age < F["pension_age"]
+    rate = F["etp_rate_over"] if age >= F["preservation_age"] else F["etp_rate_under"]
+    other = max(0.0, other_income)
+    if genuine:
+        limit = F["gr_base"] + F["gr_per_year"] * int(years)
+        tax_free = min(red + notice, limit)
+        etp1, etp2 = red + notice - tax_free, 0.0
+        leave_tax = leave * F["leave_gr_rate"]
+    else:
+        limit, tax_free = 0.0, 0.0
+        etp1, etp2 = 0.0, notice + red
+        base = calculate(other)
+        top = calculate(other + leave)
+        leave_tax = (top["income_tax"] + top["medicare"]) - (base["income_tax"] + base["medicare"])
+    cap1 = F["etp_cap"]
+    in1 = min(etp1, cap1)
+    cap2 = max(0.0, min(cap1 - etp1, F["woi_cap"] - other - leave - etp1))
+    in2 = min(etp2, cap2)
+    etp_tax = (in1 + in2) * rate + (etp1 - in1 + etp2 - in2) * F["etp_rate_top"]
+    gross = red + notice + leave
+    tax_total = leave_tax + etp_tax
+    return {"hourly": hourly, "notice_weeks": nw, "notice": round(notice, 2), "red_weeks": red_weeks, "redundancy": round(red, 2),
+            "annual_leave": round(al, 2), "loading": round(load, 2), "lsl": round(lsl, 2), "leave": round(leave, 2),
+            "genuine": genuine, "limit": limit, "tax_free": round(tax_free, 2), "etp": round(etp1 + etp2, 2),
+            "etp_rate": rate, "cap2": round(cap2, 2), "over_cap": round(etp1 - in1 + etp2 - in2, 2),
+            "leave_tax": round(leave_tax, 2), "etp_tax": round(etp_tax, 2), "tax": round(tax_total, 2),
+            "gross": round(gross, 2), "net": round(gross - tax_total, 2), "super": round(notice * RATES["super_rate"], 2)}
