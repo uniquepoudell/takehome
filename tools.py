@@ -30,6 +30,7 @@ def _horti_l1() -> float:
 MLS = RATES["mls"]
 NOV = RATES["novated"]
 AB = RATES["abn"]
+FP = RATES["final_pay"]
 
 
 def money2(v: float) -> str:
@@ -63,6 +64,7 @@ TOOLS = [
     ("casual-vs-permanent", "Casual vs permanent: which pays more?", "Compare a casual rate with a permanent job once paid leave and public holidays are counted."),
     ("leave", "Annual leave and sick leave calculator", "How much annual leave and personal (sick) leave you build up, and what leave loading adds."),
     ("notice-redundancy", "Notice period and redundancy pay calculator", "Minimum notice and redundancy pay under the National Employment Standards, by years of service."),
+    ("final-pay", "Final pay and redundancy tax calculator", "Leaving a job? See your final pay: unused annual leave, leave loading, notice and redundancy pay, the tax-free redundancy amount and the tax on each part."),
     ("salary-packaging", "Salary packaging calculator (hospitals and charities)", "How much more you take home by salary packaging at a hospital, ambulance service or charity."),
     ("super-calculator", "Super, salary sacrifice and co-contribution calculator", "Project your super to retirement, check the concessional cap, see what salary sacrifice costs, and check LISTO and the government co-contribution."),
     ("tax-refund", "Tax refund estimator (2025-26 and 2026-27)", "Estimate your tax refund or tax bill: tax on your taxable income vs tax withheld, with deductions, HELP and the new $1,000 standard deduction."),
@@ -97,6 +99,7 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <p class="lead">Full-time and part-time employees build up {WORK["annual_leave_weeks"]} weeks of annual leave ({WORK["shiftworker_leave_weeks"]} for some shift workers) and {WORK["personal_leave_days"]} days of paid personal (sick and carer's) leave a year, pro rata for part time. Leave builds up as you work, including while you're on paid leave. Casuals don't get paid leave.</p>
 {tool_box("leave", '<div class="row">' + field("hours", "Ordinary hours a week", 38) + field("weeks", "Weeks worked", 52) + field("rate", "Hourly rate ($)", f"{nmw:.2f}") + '<label class="field"><span>Shift worker?</span><select id="shift"><option value="0">No (4 weeks)</option><option value="1">Yes (5 weeks)</option></select></label><label class="field"><span>Leave loading</span><select id="loading"><option value="0.175">17.5% (many awards)</option><option value="0">None</option></select></label></div>')}
 <p>Also under the National Employment Standards: {WORK["compassionate_leave_days"]} days' compassionate leave per occasion, {WORK["family_violence_leave_days"]} days' paid family and domestic violence leave a year (casuals too), community service leave, unpaid parental leave and long service leave (set by state laws).</p>
+<p>Leaving your job? Unused annual leave is paid out: see what it comes to after tax with the <a href="final-pay.html">final pay calculator</a>.</p>
 {sources(WORK["nes_sources"])}""",
         "notice-redundancy": f"""<h1>Notice period and redundancy pay calculator</h1>
 <p class="lead">Minimum notice and redundancy pay under the National Employment Standards. Your award, agreement or contract can give you more, never less.</p>
@@ -108,8 +111,36 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <div class="tablewrap"><table class="result"><thead><tr><th>Service</th><th>Redundancy pay</th></tr></thead><tbody>
 {"".join(f"<tr><td>{lab}</td><td>{w} weeks</td></tr>" for lab, w in [("At least 1, less than 2 years", 4), ("2 to 3 years", 6), ("3 to 4 years", 7), ("4 to 5 years", 8), ("5 to 6 years", 10), ("6 to 7 years", 11), ("7 to 8 years", 13), ("8 to 9 years", 14), ("9 to 10 years", 16), ("10 years or more", 12)])}
 </tbody></table></div>
-<p class="small muted">Small businesses (under 15 employees) don't have to pay NES redundancy pay. Casuals and some fixed-term employees are excluded. Genuine redundancy payments are tax-free up to an ATO limit that rises each July.</p>
+<p class="small muted">Small businesses (under 15 employees) don't have to pay NES redundancy pay. Casuals and some fixed-term employees are excluded. Genuine redundancy payments are tax-free up to an ATO limit that rises each July: see the tax on each part with the <a href="final-pay.html">final pay and redundancy tax calculator</a>.</p>
 {sources(WORK["nes_sources"])}""",
+        "final-pay": f"""<h1>Final pay and redundancy tax calculator</h1>
+<p class="lead">Resigning, being let go or made redundant? Your final pay can include unused annual leave and leave loading, unused long service leave, pay instead of notice and redundancy pay, and each part is taxed differently. Enter your details to see what you get before and after tax for payments made {RATES["year_long"]}.</p>
+{tool_box("finalpay", '<div class="row"><label class="field"><span>Why is the job ending?</span><select id="reason"><option value="redundancy">Made redundant (the job no longer exists)</option><option value="dismissal">Dismissed by the employer (not for serious misconduct)</option><option value="resign">I resigned</option></select></label>'
+  + field("age", "Your age when paid", 40) + field("years", "Years of continuous service", 6, "Decimals ok, e.g. 6.5")
+  + field("weekly", "Weekly base pay ($)", 1500, "Ordinary hours, before tax") + field("hours", "Ordinary hours a week", 38)
+  + field("alhours", "Unused annual leave (hours)", 76, "On your last payslip") + '<label class="field"><span>Leave loading on payout?</span><select id="loading"><option value="yes">Yes, 17.5% (my award or contract pays it)</option><option value="no">No</option></select></label>'
+  + field("lslhours", "Unused long service leave (hours)", 0, "Rules are set by your state")
+  + '<label class="field"><span>Paid instead of working the notice?</span><select id="inlieu"><option value="yes">Yes</option><option value="no">No, I work it out</option></select></label>'
+  + '<label class="field"><span>Employer size</span><select id="small"><option value="0">15 or more employees</option><option value="1">Small business (under 15)</option></select></label>'
+  + field("offered", "Redundancy amount offered ($)", 0, "0 = use the NES minimum") + field("other", "Other taxable income this financial year ($)", 60000, "Wages so far, plus any new job, before tax") + '</div>')}
+<h2>How each part of your final pay is taxed</h2>
+<div class="tablewrap"><table class="result"><thead><tr><th>Payment</th><th>Genuine redundancy</th><th>Resigned or dismissed</th></tr></thead><tbody>
+<tr><th>Redundancy pay and pay instead of notice</th><td>Tax-free up to ${FP["gr_base"]:,} + ${FP["gr_per_year"]:,} per completed year of service. The rest is an ETP.</td><td>Notice pay is an ETP (no tax-free part).</td></tr>
+<tr><th>ETP rate up to the cap</th><td colspan="2">{FP["etp_rate_over"] * 100:.0f}% if you are {FP["preservation_age"]} or older, {FP["etp_rate_under"] * 100:.0f}% if under {FP["preservation_age"]}; {FP["etp_rate_top"] * 100:.0f}% above the cap. Rates include the Medicare levy.</td></tr>
+<tr><th>Cap</th><td>ETP cap ${FP["etp_cap"]:,}</td><td>The smaller of the ETP cap and the whole-of-income cap: ${FP["woi_cap"]:,} less your other taxable income for the year</td></tr>
+<tr><th>Unused annual leave, leave loading, long service leave</th><td>{FP["leave_gr_rate"] * 100:.0f}% at most</td><td>Added to your income and taxed at your normal rates</td></tr>
+<tr><th>Super</th><td colspan="2">{RATES["super_rate"] * 100:.0f}% on pay instead of notice. No super on unused leave or redundancy pay.</td></tr>
+</tbody></table></div>
+<h2>Good to know</h2>
+<ul><li><strong>What a genuine redundancy is.</strong> Your employer decides your job is no longer needed and ends your employment. It is not genuine if you leave voluntarily, are dismissed for misconduct or poor performance, or are {FP["pension_age"]} (age pension age) or older. A redundancy can still be genuine if your employer asked for volunteers.</li>
+<li><strong>Notice.</strong> Under the National Employment Standards the minimum notice is 1 to 4 weeks depending on service, plus one week if you are over 45 with at least 2 years' service. Your employer can pay you instead of having you work it. See the <a href="notice-redundancy.html">notice and redundancy pay calculator</a> for the NES tables.</li>
+<li><strong>Redundancy pay</strong> under the NES is 4 to 16 weeks' pay depending on service. Small businesses (under 15 employees), casuals and some fixed-term employees don't get it. Your award, enterprise agreement or contract can give you more.</li>
+<li><strong>Unused annual leave</strong> must be paid out when you leave. Whether leave loading is paid on top depends on your award or contract. Unused personal (sick) leave is not paid out under the NES.</li>
+<li><strong>Your final pay is due</strong> by the time set in your award or agreement, or usually within 7 days of your last day. If it doesn't arrive, Fair Work can help.</li>
+<li><strong>Not included:</strong> leave accrued before 18 August 1993 (taxed differently), foreign residents and working holiday makers, invalidity and death payments, HELP repayments, and the ETP tax offset when your marginal rate is below the ETP rate (the ATO works out the exact tax when you lodge).</li></ul>
+<p>See what your next job pays after tax with the <a href="{up}index.html">take-home pay calculator</a>, or your whole tax year with the <a href="tax-refund.html">tax refund estimator</a>.</p>
+<p class="small muted">General information, not tax advice. ATO figures checked on {FP["checked"]}; the ETP cap and redundancy amounts change each July. For your situation, ask a registered tax agent, the ATO or the Fair Work Ombudsman.</p>
+{sources(RATES["final_pay_sources"])}""",
         "salary-packaging": f"""<h1>Salary packaging calculator</h1>
 <p class="lead">If you work for a public or not-for-profit hospital, a public ambulance service, or a charity (PBI), you can pay some everyday bills from your pre-tax salary. This shows how much more you take home in {WORK["salary_packaging"]["fbt_year"]} limits.</p>
 {tool_box("packaging", '<div class="row">' + field("salary", "Yearly salary ($)", 85000) + '<label class="field"><span>Employer</span><select id="emp">' + "".join(f'<option value="{k}">{esc(v["label"])}</option>' for k, v in WORK["salary_packaging"]["caps"].items()) + '</select></label>' + field("amount", "Amount to package ($/year)", 9010) + field("fee", "Packaging admin fee ($/year)", 0) + '<label class="field"><span>HELP debt?</span><select id="help"><option value="0">No</option><option value="1">Yes</option></select></label></div>')}
