@@ -96,5 +96,18 @@
     ["ATO: super for independent contractors", "https://www.ato.gov.au/businesses-and-organisations/super-for-employers/work-out-if-you-have-to-pay-super/super-for-independent-contractors"],
     ["ATO: resident tax rates", "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents"],
     ["Fair Work Ombudsman: National Employment Standards", "https://www.fairwork.gov.au/employment-conditions/national-employment-standards"]
+  ],
+  "final_pay": {"_note": "Termination payment tax for payments made 1 July 2026 to 30 June 2027 (ATO Schedule 11, updated 17 June 2026; key super rates ETP page, updated 17 April 2026). ETP cap and genuine redundancy amounts are indexed each July; whole-of-income cap is not indexed. Recheck each July.",
+    "checked": "2026-12-15", "etp_cap": 270000, "woi_cap": 180000, "gr_base": 13598, "gr_per_year": 6801, "etp_rate_under": 0.32, "etp_rate_over": 0.17, "etp_rate_top": 0.47, "preservation_age": 60, "pension_age": 67, "leave_gr_rate": 0.32},
+  "final_pay_sources": [
+    ["ATO: Schedule 11, tax table for employment termination payments (from 1 July 2026)", "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-11-tax-table-for-employment-termination-payments"],
+    ["ATO: employment termination payment caps and genuine redundancy limits", "https://www.ato.gov.au/tax-rates-and-codes/key-superannuation-rates-and-thresholds/employment-termination-payments"],
+    ["ATO: redundancy and early retirement", "https://www.ato.gov.au/businesses-and-organisations/hiring-and-paying-your-workers/engaging-a-worker/when-a-worker-leaves-your-business/taxation-of-termination-payments/redundancy-and-early-retirement"],
+    ["ATO: the whole-of-income cap and your tax", "https://www.ato.gov.au/individuals-and-families/jobs-and-employment-types/working-as-an-employee/leaving-your-job/how-etp-components-are-taxed/the-whole-of-income-cap-and-your-tax"],
+    ["ATO: unused annual leave on termination", "https://www.ato.gov.au/forms-and-instructions/employment-termination-payments-withholding-from-unused-leave-payments/unused-annual-leave"],
+    ["ATO: Schedule 7, unused leave payments on termination", "https://www.ato.gov.au/tax-rates-and-codes/payg-withholding-schedule-7-tax-table-for-unused-leave-payments-on-termination-of-employment"],
+    ["ATO: what payments are qualifying earnings (super)", "https://www.ato.gov.au/businesses-and-organisations/super-for-employers/paying-super-on-payday/what-payments-are-qualifying-earnings"],
+    ["Fair Work Ombudsman: notice period", "https://www.fairwork.gov.au/ending-employment/notice-and-final-pay/notice-period"],
+    ["Fair Work Ombudsman: National Employment Standards", "https://www.fairwork.gov.au/employment-conditions/national-employment-standards"]
   ]
 }

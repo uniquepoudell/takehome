@@ -898,6 +898,76 @@ console.log(out.innerHTML);
             assert "Check your numbers" not in res.stdout
 
 
+def test_final_pay_py():
+    # Genuine redundancy, 40, 6 years, $1,500/wk: notice 4 wks $6,000 + NES 11 wks $16,500 = $22,500 under the
+    # tax-free limit 13,598 + 6 x 6,801 = 54,404. 76 hrs leave at $39.47 = $3,000 + 17.5% = $3,525 at 32% = $1,128.
+    r = tax.final_pay("redundancy", 40, 6, 1500, 38, 76, True, 0, True, False, 60000)
+    assert r["limit"] == 54404 and r["tax_free"] == 22500 and r["etp"] == 0 and r["leave_tax"] == 1128 and r["net"] == 24897 and r["super"] == 720
+    # Over the limit: $100,000 offered, 2 years: limit 13,598 + 13,602 = 27,200; notice 2 + 1 (over 45) wks; ETP 75,800 at 32%
+    r = tax.final_pay("redundancy", 50, 2.5, 1000, 38, 0, False, 0, True, False, 50000, offered=100000)
+    assert r["notice_weeks"] == 3 and r["limit"] == 27200 and r["etp"] == 75800 and abs(r["etp_tax"] - 75800 * 0.32) < 0.01
+    # Age 60+: 17%; age 67: not genuine, no tax-free part
+    assert tax.final_pay("redundancy", 61, 2.5, 1000, offered=100000, in_lieu=False)["etp_rate"] == 0.17
+    r = tax.final_pay("redundancy", 67, 5, 1000, in_lieu=False, other_income=50000)
+    assert not r["genuine"] and r["tax_free"] == 0 and r["etp"] == 10000 and r["redundancy"] == 10000
+    # Dismissal, whole-of-income cap: $170,000 other income leaves $10,000 at 17%; $15,000 notice -> $5,000 at 47%
+    r = tax.final_pay("dismissal", 62, 10, 3000, 38, 0, False, 0, True, False, 170000)
+    assert r["notice"] == 15000 and r["cap2"] == 10000 and r["over_cap"] == 5000 and abs(r["etp_tax"] - (1700 + 2350)) < 0.01
+    # Resigning: leave at marginal rates (30% + 2% Medicare at $100k), no notice pay, small business ignored
+    r = tax.final_pay("resign", 30, 2, 1200, 38, 100, False, 0, False, True, 100000)
+    assert r["notice"] == 0 and r["redundancy"] == 0 and abs(r["leave_tax"] - r["leave"] * 0.32) < 0.02
+    assert tax.final_pay("redundancy", 30, 5, 1000, small_biz=True, in_lieu=False)["redundancy"] == 0
+
+
+def test_final_pay_page_and_js():
+    if not shutil.which("node"):
+        print("skip test_final_pay_page_and_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+window.RATES = JSON.parse(process.argv[2]); window.WORK = JSON.parse(process.argv[6]);
+window.PayCalc = require(process.argv[5]);
+var vals = JSON.parse(process.argv[4]);
+var out = {};
+var form = {getAttribute: function () { return "finalpay"; }, addEventListener: function () {},
+  querySelector: function (s) { if (s === ".tool-out") return out; return {value: vals[s.slice(1)]}; }};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 || s.indexOf("phpay") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[3]);
+console.log(out.innerHTML);
+"""
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "final-pay.html").read_text()
+        assert 'data-tool="finalpay"' in html and "$13,598" in html and "$6,801" in html and "$270,000" in html and "$180,000" in html
+        assert "tools/final-pay.html" in (Path(d) / "pay" / "index.html").read_text()
+        for page in ("notice-redundancy", "leave", "index"):
+            assert "final-pay.html" in (Path(d) / "pay" / "tools" / f"{page}.html").read_text(), page
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        work = html.split("window.WORK=", 1)[1].split(";</script>", 1)[0]
+        assert "final_pay_sources" not in rates
+        f = Path(d) / "t.js"; f.write_text(js)
+        cases = [dict(reason="redundancy", age=40, years=6, weekly=1500, alhours=76),
+                 dict(reason="redundancy", age=50, years=2.5, weekly=1000, alhours=0, offered=100000, other=50000),
+                 dict(reason="redundancy", age=67, years=5, weekly=1000, inlieu="no", other=50000),
+                 dict(reason="dismissal", age=62, years=10, weekly=3000, alhours=0, other=170000),
+                 dict(reason="resign", age=30, years=2, weekly=1200, alhours=100, loading="no", inlieu="no", other=100000, lslhours=40)]
+        for c in cases:
+            vals = {"reason": "resign", "age": "40", "years": "6", "weekly": "1500", "hours": "38", "alhours": "76", "loading": "yes",
+                    "lslhours": "0", "inlieu": "yes", "small": "0", "offered": "0", "other": "60000"}
+            vals.update({k: str(v) for k, v in c.items()})
+            res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "tools.js"), json.dumps(vals), str(HERE / "static" / "calc.js"), work],
+                                 capture_output=True, text=True)
+            assert res.returncode == 0, res.stderr
+            r = tax.final_pay(vals["reason"], float(vals["age"]), float(vals["years"]), float(vals["weekly"]), float(vals["hours"]),
+                              float(vals["alhours"]), vals["loading"] == "yes", float(vals["lslhours"]), vals["inlieu"] == "yes",
+                              vals["small"] == "1", float(vals["other"]), float(vals["offered"]))
+            for k in ("gross", "net"):
+                assert f"${r[k]:,.2f}" in res.stdout, (c, k, r[k], res.stdout[:900])
+            if r["tax_free"]:
+                assert f"${r['tax_free']:,.2f}" in res.stdout
+            if r["etp_tax"]:
+                assert f"${r['etp_tax']:,.2f}" in res.stdout, (c, r, res.stdout[:900])
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

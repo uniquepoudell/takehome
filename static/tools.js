@@ -295,6 +295,58 @@
       out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
       return out;
     },
+    finalpay: function (f) {
+      var F = R.final_pay, reason = $(f, "reason") || "resign", age = n(f, "age"), years = Math.max(0, n(f, "years"));
+      var weekly = Math.max(0, n(f, "weekly")), hours = Math.max(1, n(f, "hours")), hourly = weekly / hours;
+      var inLieu = $(f, "inlieu") === "yes", small = $(f, "small") === "1", loading = $(f, "loading") === "yes";
+      var other = Math.max(0, n(f, "other")), offered = Math.max(0, n(f, "offered"));
+      var nw = years > 0 ? lookup(W.notice_weeks, years) : 0;
+      if (age > 45 && years >= 2) nw += W.notice_over45_extra;
+      var notice = inLieu ? nw * weekly : 0;
+      var redWeeks = reason !== "redundancy" || small ? 0 : lookupBelow(W.redundancy_weeks, years);
+      var red = reason === "redundancy" && offered > 0 ? offered : redWeeks * weekly;
+      var al = Math.max(0, n(f, "alhours")) * hourly, load = loading ? al * W.leave_loading : 0, lsl = Math.max(0, n(f, "lslhours")) * hourly;
+      var leave = al + load + lsl, genuine = reason === "redundancy" && age < F.pension_age;
+      var rate = age >= F.preservation_age ? F.etp_rate_over : F.etp_rate_under;
+      var limit = 0, taxFree = 0, etp1 = 0, etp2 = 0, leaveTax;
+      if (genuine) {
+        limit = F.gr_base + F.gr_per_year * Math.floor(years);
+        taxFree = Math.min(red + notice, limit); etp1 = red + notice - taxFree; leaveTax = leave * F.leave_gr_rate;
+      } else {
+        etp2 = notice + red;
+        var b = P.calculate(R, other, "resident", false), t = P.calculate(R, other + leave, "resident", false);
+        leaveTax = (t.income_tax + t.medicare) - (b.income_tax + b.medicare);
+      }
+      var in1 = Math.min(etp1, F.etp_cap), cap2 = Math.max(0, Math.min(F.etp_cap - etp1, F.woi_cap - other - leave - etp1)), in2 = Math.min(etp2, cap2);
+      var over = etp1 - in1 + etp2 - in2, etpTax = (in1 + in2) * rate + over * F.etp_rate_top;
+      var gross = red + notice + leave, tax = leaveTax + etpTax, r2 = function (v) { return Math.round(v * 100) / 100; };
+      var pct = function (v) { return Math.round(v * 100) + "%"; };
+      var out = big(fmt.format(r2(gross - tax)), "estimated final payout after tax, from " + fmt.format(r2(gross)) + " before tax (plus your last normal pay)");
+      var rows = [];
+      if (reason === "redundancy") rows.push(["Redundancy pay" + (offered > 0 ? " (amount offered)" : " (" + redWeeks + " weeks, NES minimum)"), fmt.format(r2(red))]);
+      if (notice) rows.push(["Pay instead of notice (" + nw + " weeks)", fmt.format(r2(notice))]);
+      if (al) rows.push(["Unused annual leave", fmt.format(r2(al))]);
+      if (load) rows.push(["Leave loading (" + +(W.leave_loading * 100).toFixed(1) + "%)", fmt.format(r2(load))]);
+      if (lsl) rows.push(["Unused long service leave", fmt.format(r2(lsl))]);
+      rows.push(["Total before tax", fmt.format(r2(gross))]);
+      if (genuine) rows.push(["Tax-free genuine redundancy amount (limit " + fmt0.format(limit) + ")", fmt.format(r2(taxFree))]);
+      if (etp1 + etp2) rows.push(["Taxed as an employment termination payment (ETP)", fmt.format(r2(etp1 + etp2))]);
+      if (leave) rows.push(["Tax on unused leave" + (genuine ? " (" + pct(F.leave_gr_rate) + ")" : " (at your marginal rate)"), "−" + fmt.format(r2(leaveTax))]);
+      if (etp1 + etp2) rows.push(["Tax on the ETP (" + pct(rate) + (over ? ", " + pct(F.etp_rate_top) + " above the cap" : "") + ")", "−" + fmt.format(r2(etpTax))]);
+      rows.push(["Final payout after tax", fmt.format(r2(gross - tax))]);
+      if (notice) rows.push(["Super on top (" + pct(R.super_rate) + " of notice pay)", fmt.format(r2(notice * R.super_rate))]);
+      out += table(rows, ["Your final pay", ""]);
+      var notes = [];
+      if (reason === "redundancy" && !genuine) notes.push("At " + F.pension_age + " or older (age pension age) a redundancy payment isn't a genuine redundancy payment for tax, so there is no tax-free part: it is taxed as an ETP and unused leave at your marginal rate.");
+      if (reason === "redundancy" && small && !offered) notes.push("Small businesses (under 15 employees) don't have to pay NES redundancy pay. If yours offers some anyway, type it in.");
+      if (genuine && red + notice > limit) notes.push("Your redundancy and notice pay are over the tax-free limit of " + fmt0.format(F.gr_base) + " + " + fmt0.format(F.gr_per_year) + " for each of your " + Math.floor(years) + " completed years.");
+      if (!genuine && etp2 > cap2) notes.push("Part of your ETP is over the whole-of-income cap (" + fmt0.format(F.woi_cap) + " less your other taxable income), so that part is taxed at " + pct(F.etp_rate_top) + ".");
+      if (reason === "resign" && !inLieu) notes.push("When you resign you give the notice. If your employer lets you go early, they generally have to pay out the rest of your notice period: choose “Yes” above.");
+      if (!genuine && leave && leave < 300) notes.push("Unused leave under $300 is withheld at a flat 32%; the real tax is worked out when you lodge your return.");
+      if (age < F.preservation_age && (etp1 + etp2)) notes.push("Under " + F.preservation_age + " the ETP rate is " + pct(F.etp_rate_under) + " up to the cap; from " + F.preservation_age + " it is " + pct(F.etp_rate_over) + ". These are maximum rates and include the Medicare levy.");
+      if (notes.length) out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+      return out;
+    },
     abn: function (f) {
       var A = R.abn, kind = $(f, "kind") || "resident", help = $(f, "help") === "yes", ride = $(f, "ride") === "yes";
       var inv = Math.max(0, n(f, "invoiced")), exp = Math.max(0, n(f, "expenses")), wages = Math.max(0, n(f, "wages"));
