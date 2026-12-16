@@ -134,33 +134,46 @@
       var C = R.super_caps, sal = n(f, "salary"), sac = Math.min(Math.max(0, n(f, "sacrifice")), sal), help = $(f, "help") === "1";
       var bal0 = n(f, "balance"), age = n(f, "age"), retire = n(f, "retire"), ret = n(f, "ret") / 100, wage = n(f, "wage") / 100, infl = n(f, "infl") / 100;
       var G = R.govt_super, ncc = Math.max(0, n(f, "personal")), temp = $(f, "tempvisa") === "1";
+      var ded = Math.min(Math.max(0, n(f, "deduct")), sal - sac), carry = Math.max(0, n(f, "carry"));
       // Co-contribution: full amount up to the lower threshold, tapering to nil at the higher one.
-      function coconMax(s) { return s <= G.cocon_lower ? G.cocon_max : Math.max(0, G.cocon_max * (G.cocon_higher - s) / (G.cocon_higher - G.cocon_lower)); }
-      function year(s, x, a) {
-        var sg = s * R.super_rate, cc = sg + x, tax = cc * C.contributions_tax;
-        var d293 = 0, base = s - x + cc;
+      // The thresholds are indexed each year; the projection grows them with the pay-rise rate (idx).
+      function coconMax(s, idx) {
+        var lo = G.cocon_lower * (idx || 1), hi = G.cocon_higher * (idx || 1);
+        return s <= lo ? G.cocon_max : Math.max(0, G.cocon_max * (hi - s) / (hi - lo));
+      }
+      function year(s, x, a, idx, d) {
+        if (d === undefined) d = ded;
+        var sg = s * R.super_rate, cc = sg + x + d, tax = cc * C.contributions_tax;
+        var d293 = 0, base = s - x - d + cc;
         if (base > C.div293_threshold) d293 = Math.min(cc, base - C.div293_threshold) * C.div293_rate;
-        // Salary sacrifice counts in both income tests (reportable employer super), so test on gross salary s.
+        // Salary sacrifice and deductible personal contributions are added back in both income tests
+        // (reportable super contributions), so test on gross salary s.
         var listo = !temp && s <= G.listo_income && cc > 0 ? Math.min(G.listo_max, Math.max(G.listo_min, cc * G.listo_rate)) : 0;
         var cocon = 0;
         if (!temp && ncc > 0 && (a === undefined ? age : a) < G.cocon_age) {
-          cocon = Math.min(ncc * G.cocon_rate, coconMax(s));
+          cocon = Math.min(ncc * G.cocon_rate, coconMax(s, idx));
           if (cocon > 0 && cocon < G.cocon_min) cocon = G.cocon_min;
         }
         return { sg: sg, cc: cc, tax: tax, d293: d293, listo: listo, cocon: cocon, net: cc - tax - d293 + listo + ncc + cocon };
       }
-      function project(x) {
+      function project(x, d) {
         var b = bal0, yrs = Math.max(0, Math.round(retire - age));
-        for (var y = 0; y < yrs; y++) b = b * (1 + ret) + year(sal * Math.pow(1 + wage, y), x, age + y).net;
+        for (var y = 0; y < yrs; y++) {
+          var g = Math.pow(1 + wage, y);
+          b = b * (1 + ret) + year(sal * g, x * g, age + y, g, (d === undefined ? ded : d) * g).net;
+        }
         return { bal: b, yrs: yrs, today: b / Math.pow(1 + infl, yrs) };
       }
-      var now = year(sal, sac), p = project(sac), p0 = project(0);
-      var before = P.calculate(R, sal, "resident", false), after = P.calculate(R, sal - sac, "resident", false);
+      var extra = sac + ded, now = year(sal, sac), p = project(sac), p0 = project(0, 0);
+      var before = P.calculate(R, sal, "resident", false), after = P.calculate(R, sal - extra, "resident", false);
       var helpAmt = help ? P.helpRepay(R, sal) : 0;
+      // Deductible contributions are paid from take-home pay and the tax comes back at lodgement,
+      // so over the year they cost the same as salary sacrifice: net(salary - contributions).
       var cost = before.net - after.net;
       var out = big(fmt0.format(p.bal) + " at age " + retire, "about " + fmt0.format(p.today) + " in today's dollars, after " + p.yrs + " years at " + (ret * 100).toFixed(1) + "% a year");
-      var rows = [["Employer super (" + Math.round(R.super_rate * 100) + "%)", fmt0.format(now.sg)], ["Salary sacrifice", fmt0.format(sac)],
-        ["Contributions tax (" + Math.round(C.contributions_tax * 100) + "%)", "−" + fmt0.format(now.tax)]];
+      var rows = [["Employer super (" + Math.round(R.super_rate * 100) + "%)", fmt0.format(now.sg)], ["Salary sacrifice", fmt0.format(sac)]];
+      if (ded) rows.push(["Personal contributions claimed as a deduction", fmt0.format(ded)]);
+      rows.push(["Contributions tax (" + Math.round(C.contributions_tax * 100) + "%)", "−" + fmt0.format(now.tax)]);
       if (now.d293) rows.push(["Division 293 tax", "−" + fmt0.format(now.d293)]);
       if (now.listo) rows.push(["Low income super tax offset (LISTO)", "+" + fmt0.format(now.listo)]);
       if (ncc) rows.push(["Personal after-tax contributions", fmt0.format(ncc)]);
@@ -173,19 +186,26 @@
       } else {
         if (now.listo) gov.push("Because your income is " + fmt0.format(G.listo_income) + " or less, the ATO should pay about " + fmt0.format(now.listo) + " back into your super as the low income super tax offset.");
         if (now.cocon) gov.push("Your " + fmt0.format(ncc) + " after-tax contribution should earn a government co-contribution of about " + fmt0.format(now.cocon) + (now.cocon + 0.5 < cm ? "" : " (the most you can get at this income)") + ", if you lodge a tax return and meet the other conditions.");
-        else if (!ncc && cm > 0 && age < G.cocon_age) gov.push("At this income you could get a government co-contribution of up to " + fmt0.format(cm) + " by putting " + fmt0.format(Math.ceil(cm / G.cocon_rate)) + " into super after tax (and not claiming a deduction for it).");
+        else if (!ncc && cm > 0 && age < G.cocon_age) gov.push("At this income you could get a government co-contribution of up to " + fmt0.format(cm) + " by putting " + fmt0.format(Math.ceil(cm / G.cocon_rate)) + " into super after tax (and not claiming a deduction for it)." + (ded ? " Your deductible contribution doesn't count for it." : ""));
       }
+      if (ded && age >= 75) gov.push("<strong>From age 75 you generally can't claim a deduction for personal contributions</strong> (only for contributions made by the 28th of the month after you turn 75).");
+      else if (ded && age >= 67) gov.push("From age 67 you need to meet the work test or an exemption to claim a deduction for personal contributions.");
+      if (ded) gov.push("Give your fund a notice of intent to claim a deduction for " + fmt0.format(ded) + " and get its acknowledgement before you lodge your tax return.");
       if (ncc > C.non_concessional) gov.push("<strong>" + fmt0.format(ncc) + " is over the " + fmt0.format(C.non_concessional) + " non-concessional cap.</strong>");
       if (gov.length) out += '<ul class="small">' + gov.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
-      var over = now.cc - C.concessional;
-      out += '<p class="small">' + (over > 0
-        ? "<strong>Concessional contributions of " + fmt0.format(now.cc) + " are " + fmt0.format(over) + " over the " + fmt0.format(C.concessional) + " cap.</strong> The excess is taxed at your marginal rate less a 15% offset, unless you can use unused cap amounts from earlier years (total super balance under " + fmt0.format(C.carry_forward_tsb) + ")."
-        : "Concessional contributions of " + fmt0.format(now.cc) + " leave " + fmt0.format(-over) + " of the " + fmt0.format(C.concessional) + " cap unused this year.") + "</p>";
-      if (sac > 0) {
-        out += table([["Take-home pay a year", fmt0.format(before.net - helpAmt), fmt0.format(after.net - helpAmt)],
+      var over = now.cc - C.concessional, room = C.concessional + carry - now.cc, msg;
+      if (over <= 0) msg = "Concessional contributions of " + fmt0.format(now.cc) + " leave " + fmt0.format(-over) + " of the " + fmt0.format(C.concessional) + " cap unused this year" + (carry ? ", plus " + fmt0.format(carry) + " carried forward from earlier years" : "") + ".";
+      else if (carry && room >= 0) msg = "Concessional contributions of " + fmt0.format(now.cc) + " are " + fmt0.format(over) + " over the " + fmt0.format(C.concessional) + " cap, but your " + fmt0.format(carry) + " of unused cap from earlier years covers it (oldest years are used first), leaving " + fmt0.format(room) + ". Check your total super balance was under " + fmt0.format(C.carry_forward_tsb) + " on 30 June last year.";
+      else msg = "<strong>Concessional contributions of " + fmt0.format(now.cc) + " are " + fmt0.format(-room) + " over the " + (carry ? fmt0.format(C.concessional) + " cap plus your " + fmt0.format(carry) + " carried forward" : fmt0.format(C.concessional) + " cap") + ".</strong> The excess is taxed at your marginal rate less a 15% offset" + (carry ? "." : ", unless you can use unused cap amounts from earlier years (total super balance under " + fmt0.format(C.carry_forward_tsb) + ").");
+      out += '<p class="small">' + msg + "</p>";
+      if (extra > 0) {
+        var label = sac && ded ? "Your contributions" : sac ? "Sacrifice " + fmt0.format(sac) : "Deduct " + fmt0.format(ded);
+        out += table([["Take-home pay a year" + (ded ? " (after paying in " + fmt0.format(ded) + " and the tax refund)" : ""), fmt0.format(before.net - helpAmt), fmt0.format(before.net - helpAmt - cost)],
           ["Super at " + retire, fmt0.format(p0.bal), fmt0.format(p.bal)],
-          ["In today's dollars", fmt0.format(p0.today), fmt0.format(p.today)]], ["", "No sacrifice", "Sacrifice " + fmt0.format(sac)]);
-        out += '<p class="small">Salary sacrificing ' + fmt0.format(sac) + " costs you " + fmt0.format(cost) + " in take-home pay (" + fmt0.format(cost / 26) + " a fortnight) and adds " + fmt0.format(now.net - year(sal, 0).net) + " to your super this year after contributions tax. Net tax saving: " + fmt0.format(now.net - year(sal, 0).net - cost) + " a year." + (help ? " Salary sacrifice still counts as income for HELP repayments." : "") + "</p>";
+          ["In today's dollars", fmt0.format(p0.today), fmt0.format(p.today)]], ["", "No extra", label]);
+        var what = sac && ded ? "Salary sacrificing " + fmt0.format(sac) + " and claiming " + fmt0.format(ded) + " of personal contributions" : sac ? "Salary sacrificing " + fmt0.format(sac) : "Paying in " + fmt0.format(ded) + " and claiming it as a deduction";
+        var added = now.net - year(sal, 0, undefined, 1, 0).net;
+        out += '<p class="small">' + what + " costs you " + fmt0.format(cost) + " in take-home pay (" + fmt0.format(cost / 26) + " a fortnight) and adds " + fmt0.format(added) + " to your super this year after contributions tax. Net tax saving: " + fmt0.format(added - cost) + " a year." + (ded ? " The tax saving on the deductible part (" + fmt0.format(P.calculate(R, sal - sac, "resident", false).total_tax - after.total_tax) + ") comes back as part of your tax refund, not in each pay." : "") + (help ? " Salary sacrifice and deductible contributions still count as income for HELP repayments." : "") + "</p>";
       }
       return out;
     },
