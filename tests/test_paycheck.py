@@ -408,6 +408,50 @@ console.log("|||" + out.innerHTML);
 
 
 
+def test_super_v3_js():
+    """Personal deductible contributions, carry-forward cap and indexed co-contribution thresholds."""
+    if not shutil.which("node"):
+        print("skip test_super_v3_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+window.RATES = JSON.parse(process.argv[2]); window.PayCalc = require(process.argv[3]);
+var vals = {salary: "85000", sacrifice: "0", deduct: "5000", personal: "0", carry: "0", balance: "40000", age: "30", retire: "31", ret: "0", wage: "0", infl: "0", help: "0", tempvisa: "0"};
+var out = {};
+var form = {getAttribute: function () { return "super"; }, addEventListener: function (e, cb) { form.cb = cb; },
+  querySelector: function (s) { if (s === ".tool-out") return out; return {value: vals[s.slice(1)]}; }};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[4]);
+var res = [out.innerHTML];
+function run(ch) { Object.assign(vals, ch); form.cb(); res.push(out.innerHTML); }
+run({salary: "150000", deduct: "20000", carry: "10000"});
+run({carry: "3000"});
+run({salary: "85000", deduct: "5000", carry: "0", age: "68", retire: "69"});
+run({salary: "55000", deduct: "0", personal: "620", age: "30", retire: "32", wage: "10", balance: "0"});
+console.log(res.join("|||"));
+"""
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "super-calculator.html").read_text()
+        assert 'id="deduct"' in html and 'id="carry"' in html and "personal-deductible-contributions" in html and "notice of intent" in html
+        assert "how-to-save-more-in-your-super/personal-super-contributions" in html
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        f = Path(d) / "t.js"; f.write_text(js)
+        res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "calc.js"), str(HERE / "static" / "tools.js")], capture_output=True, text=True)
+        assert res.returncode == 0, res.stderr
+        ded, cf_ok, cf_over, old, idx = res.stdout.split("|||")
+        # same super result as a $5,000 salary sacrifice: 10,200 + 5,000 = 15,200 less 15% -> 12,920 + 40,000
+        assert "$52,920 at age 31" in ded and "Personal contributions claimed as a deduction" in ded, ded
+        # cost = 5,000 paid in less 5,000 x 32% tax back = 3,400; refund part 1,600
+        assert "costs you $3,400" in ded and "deductible part ($1,600)" in ded and "notice of intent" in ded, ded
+        assert "work test" not in ded
+        # $150k: 18,000 SG + 20,000 = 38,000; 5,500 over 32,500; 10,000 carried forward leaves 4,500
+        assert "$5,500 over" in cf_ok and "covers it" in cf_ok and "leaving $4,500" in cf_ok, cf_ok
+        assert "$2,500 over the $32,500 cap plus your $3,000 carried forward" in cf_over, cf_over
+        assert "work test" in old, old
+        # year 1: 6,600 - 990 + 620 + 309.77 = 6,539.77; year 2 (pay +10%, thresholds +10%): 7,260 - 1,089 + 620 + 309.77 = 7,100.77
+        assert "$13,641 at age 32" in idx, idx
+
+
 def test_refund_py():
     # 2025-26 resident $85k: 4,288 + 30% x 40,000 = 16,288; Medicare 1,700; withheld 17,000 -> 988 to pay
     r = tax.refund("2025-26", "resident", 85000, 17000)
