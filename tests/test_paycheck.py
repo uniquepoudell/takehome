@@ -94,7 +94,23 @@ def test_level_pages():
     rows = awards.level_rows(retail)
     assert len(rows) == len(retail["tables"][0]["rows"])
     assert all(not p.endswith("-.html") for _, _, p in rows)
-    assert not awards.level_rows(next(a for a in data if a["slug"] == "schads"))
+    assert not awards.level_rows(next(a for a in data if a["slug"] == "nurses"))
+    schads = next(a for a in data if a["slug"] == "schads")
+    srows = awards.level_rows(schads)
+    labels = [lab for _, lab, _ in srows]
+    assert len(srows) > 50 and len({p for _, _, p in srows}) == len(srows)
+    assert "SCHADS Social and community services level 2 pay point 3" in labels
+    assert "SCHADS Home care disability level 3 pay point 1" in labels
+    assert "SCHADS Home care aged care level 1" in labels
+    aged = next(a for a in data if a["slug"] == "aged-care")
+    alabels = [lab for _, lab, _ in awards.level_rows(aged)]
+    assert "Aged care general level 4" in alabels and "Aged care direct care level 3 Qualified" in alabels
+    assert len(alabels) == len(aged["tables"][0]["rows"]) + len(aged["tables"][2]["rows"])
+    g4 = next(r for r in aged["tables"][0]["rows"] if r["name"].endswith("level 4"))
+    assert "different rate" in awards.alt_rates_html(aged, g4)
+    assert awards.alt_rates_html(aged, aged["tables"][0]["rows"][0]) == ""
+    assert awards.table_caption(aged, 2).startswith("Direct care")
+    assert len(awards.level_rows(next(a for a in data if a["slug"] == "childcare"))) == 8
     assert awards.level_label({"slug": "hospitality", "short": "Hospitality"}, "Level 2") == "Hospitality Level 2"
     assert awards.level_label({"slug": "security", "short": "Security"}, "Security Officer Level 4") == "Security Officer Level 4"
     with tempfile.TemporaryDirectory() as d:

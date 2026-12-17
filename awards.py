@@ -18,7 +18,18 @@ from awardparse import apprentice_tables, junior_pct, junior_tables, penalty_tab
 from tax import KINDS, calculate  # noqa: E402
 
 # Awards whose first table mixes streams or lacks labels; their level pages wait for clearer labels (see ROADMAP).
-LEVEL_SKIP = {"schads", "nurses", "aged-care", "childcare"}
+LEVEL_SKIP = {"nurses"}  # nurse tables have no headings in the parsed award, so levels can't be named yet
+# Which rate tables get level pages (default: the first). Aged care table 1 is a conditional higher rate.
+LEVEL_TABLES = {"schads": None, "aged-care": (0, 2)}  # None = every table
+# Clearer headings where the award viewer's caption is a clause fragment.
+CAPTION_FIX = {
+    ("aged-care", 0): "General aged care employees (Schedule B.1)",
+    ("aged-care", 1): "General levels 4 to 7: higher rates when the award's condition applies (see the minimum wages clause of the award)",
+    ("aged-care", 2): "Direct care employees (Schedule B.2), including personal care workers",
+    ("childcare", 0): "Children's services employees",
+    ("childcare", 1): "Rates for employees covered by clause 14.1(a)(ii) of the award",
+    ("schads", 17): "Home care employees: aged care",
+}
 
 AWARDS = {
     "MA000004": ("retail", "Retail", "Shops and supermarkets: sales assistants, checkout operators, shelf stackers, store managers."),
@@ -212,22 +223,54 @@ def apprentice_section(a: dict, up: str) -> str:
             f'Tables for apprentices who started before 2014 or 2015 are left out.</p></section>')
 
 
+def table_caption(a: dict, i: int) -> str:
+    t = a["tables"][i]
+    return CAPTION_FIX.get((a["slug"], i)) or t["caption"] or ("Minimum rates" if i == 0 else "More classifications")
+
+
+def schads_group(caption: str) -> str:
+    """'Social and community services employee level 3 Crisis accommodation employee level 1' -> 'Social and community services level 3'."""
+    c = re.sub(r"\s+Crisis accommodation.*", "", caption)
+    c = re.sub(r"\s+employees?\b", "", c)
+    m = re.match(r"Home care level (\d+)—disability care", c)
+    return f"Home care disability level {m.group(1)}" if m else c
+
+
+def row_label(a: dict, t: dict, r: dict) -> str:
+    n = clean_name(r["name"])
+    if a["slug"] == "schads":
+        m = re.match(r"Pay point (\d+)", n)
+        if m:
+            return f"SCHADS {schads_group(t['caption'])} pay point {m.group(1)}"
+        m = re.match(r"Home care employee level (\d+)—aged care", n)
+        return f"SCHADS Home care aged care level {m.group(1)}" if m else f"SCHADS {n}"
+    if a["slug"] == "aged-care":
+        return n.replace("—", " ").replace("employee ", "")
+    return level_label(a, r["name"])
+
+
 def level_rows(a: dict) -> list[tuple[dict, str, str]]:
-    """(row, label, path) for each classification that gets its own page: first table, unique short names."""
+    """(row, label, path) for each classification that gets its own page, with unique names."""
     if a["slug"] in LEVEL_SKIP or not a["tables"]:
         return []
-    rows = a["tables"][0]["rows"]
-    names = [r["name"] for r in rows]
+    which = LEVEL_TABLES.get(a["slug"], (0,))
+    tables = [t for i, t in enumerate(a["tables"]) if which is None or i in which]
+    multi = len(tables) > 1
     out, seen = [], set()
-    for r in rows:
-        if names.count(r["name"]) > 1 or len(r["name"]) > 60:
-            continue
-        label = level_label(a, r["name"])
-        path = f"pay-rates/{a['slug']}/{slugify(clean_name(r['name']))}.html"
-        if path in seen:
-            continue
-        seen.add(path)
-        out.append((r, label, path))
+    for t in tables:
+        names = [r["name"] for r in t["rows"]]
+        for r in t["rows"]:
+            if names.count(r["name"]) > 1 or len(r["name"]) > 60:
+                continue
+            label = row_label(a, t, r)
+            stem = label if multi else clean_name(r["name"])
+            if a["slug"] == "schads":
+                stem = stem.removeprefix("SCHADS ")
+            path = f"pay-rates/{a['slug']}/{slugify(stem)}.html"
+            if path in seen:
+                continue
+            seen.add(path)
+            out.append((r, label, path))
     return out
 
 
@@ -252,8 +295,9 @@ def level_page(a: dict, row: dict, label: str, path: str, siblings, page, ad_slo
     sib = "".join(f'<li><a href="{up}{p}">{esc(lab)}: ${r["hourly"]:.2f}</a></li>' for r, lab, p in siblings if p != path)
     body = f"""<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}pay-rates/index.html">Pay rates</a> › <a href="{up}pay-rates/{a["slug"]}.html">{esc(a["short"])}</a> › {esc(clean_name(row["name"]))}</p>
 <h1>{esc(label)} pay rate 2026-27</h1>
-<p class="lead">The minimum pay for a {esc(label)} under the {esc(a["name"])} is <strong>${h:.2f} an hour</strong> (${wk:,.2f} for a 38-hour week, about {m0(yearly)} a year). Casuals get at least ${casual(h):.2f} an hour with the 25% casual loading. Full time, an Australian resident takes home about <strong>{m0(r_ft["net"] / 52)} a week</strong>.</p>
+<p class="lead">The minimum pay for {"an" if label[:1].lower() in "aeiou" else "a"} {esc(label)} under the {esc(a["name"])} is <strong>${h:.2f} an hour</strong> (${wk:,.2f} for a 38-hour week, about {m0(yearly)} a year). Casuals get at least ${casual(h):.2f} an hour with the 25% casual loading. Full time, an Australian resident takes home about <strong>{m0(r_ft["net"] / 52)} a week</strong>.</p>
 {detail_html(row) and f'<p class="small muted">{esc(row["detail"])}</p>'}
+{alt_rates_html(a, row)}
 <div class="stats">
   <div><span>Hourly</span><strong>${h:.2f}</strong></div>
   <div><span>Casual hourly</span><strong>${casual(h):.2f}</strong></div>
@@ -278,6 +322,16 @@ def level_page(a: dict, row: dict, label: str, path: str, siblings, page, ad_slo
     desc = (f"{label} minimum pay from 1 July 2026: ${h:.2f}/hour, ${casual(h):.2f} casual, ${wk:,.2f} a week. "
             f"Take-home pay for residents, backpackers and foreign residents.")
     return page(path, title_, desc, body, up)
+
+
+def alt_rates_html(a: dict, row: dict) -> str:
+    """Same classification printed again in another table (e.g. Aged care general levels 4-7 higher rate)."""
+    alts = [(table_caption(a, i), r) for i, t in enumerate(a["tables"]) for r in t["rows"]
+            if r is not row and r["name"] == row["name"] and r["hourly"] != row["hourly"]]
+    if not alts:
+        return ""
+    items = "".join(f"<li>${r['hourly']:.2f} an hour (${r['weekly']:,.2f} a week): {esc(cap)}</li>" for cap, r in alts)
+    return f'<div class="card"><p>The award also sets a different rate for this classification:</p><ul class="list">{items}</ul></div>'
 
 
 def detail_html(r: dict) -> str:
@@ -309,7 +363,7 @@ def award_page(a: dict, page, ad_slot, cross_sell) -> tuple[str, str]:
     parts = []
     links = {id(r): p for r, _, p in level_rows(a)}
     for i, t in enumerate(a["tables"]):
-        cap = t["caption"] or ("Minimum rates" if i == 0 else "More classifications")
+        cap = table_caption(a, i)
         rows = "".join(
             f'<tr><td>{name_cell(r, links, up)}{detail_html(r)}</td>'
             f'<td>${r["hourly"]:.2f}</td><td>${casual(r["hourly"]):.2f}</td><td>${r["weekly"]:,.2f}</td><td>{salary_link(up, r["weekly"])}</td></tr>'
