@@ -94,7 +94,21 @@ def test_level_pages():
     rows = awards.level_rows(retail)
     assert len(rows) == len(retail["tables"][0]["rows"])
     assert all(not p.endswith("-.html") for _, _, p in rows)
-    assert not awards.level_rows(next(a for a in data if a["slug"] == "nurses"))
+    nurses = next(a for a in data if a["slug"] == "nurses")
+    nrows = awards.level_rows(nurses)
+    nlabels = {lab: r for r, lab, _ in nrows}
+    assert len(nrows) > 60 and len({p for _, _, p in nrows}) == len(nrows)
+    assert nlabels["Registered nurse level 1 pay point 1"]["hourly"] == nurses["tables"][3]["rows"][0]["hourly"]
+    assert "Registered nurse level 5 grade 6" in nlabels and "Enrolled nurse pay point 5" in nlabels
+    assert "Nursing assistant experienced (Certificate III)" in nlabels and "Senior occupational health clinical nurse" in nlabels
+    assert nlabels["Aged care registered nurse level 3"]["hourly"] > nlabels["Aged care registered nurse level 2 over 3 years"]["hourly"]
+    assert "Aged care registered nurse level 1 over 1 year up to 4 years" in nlabels
+    assert awards.table_caption(nurses, 2).startswith("Enrolled nurse")
+    lvl3 = next(r for r in nurses["tables"][8]["rows"] if r["name"] == "Registered nurse—level 3")
+    assert awards.row_group(lvl3) == ""
+    _, npage = awards.award_page(nurses, lambda p, t, d, b, u: b, lambda: "", lambda u: "")
+    assert '<tr class="grp"><th colspan="5">Registered nurse—level 2</th></tr>' in npage
+    assert npage.count('class="grp"') == 10  # RN levels 1-5, OHN levels 1-3, aged care RN levels 1-2
     schads = next(a for a in data if a["slug"] == "schads")
     srows = awards.level_rows(schads)
     labels = [lab for _, lab, _ in srows]
