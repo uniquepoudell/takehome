@@ -18,18 +18,34 @@ from awardparse import apprentice_tables, junior_pct, junior_tables, penalty_tab
 from tax import KINDS, calculate  # noqa: E402
 
 # Awards whose first table mixes streams or lacks labels; their level pages wait for clearer labels (see ROADMAP).
-LEVEL_SKIP = {"nurses"}  # nurse tables have no headings in the parsed award, so levels can't be named yet
+LEVEL_SKIP: set[str] = set()
 # Which rate tables get level pages (default: the first). Aged care table 1 is a conditional higher rate.
-LEVEL_TABLES = {"schads": None, "aged-care": (0, 2)}  # None = every table
+LEVEL_TABLES = {"schads": None, "aged-care": (0, 2), "nurses": None}  # None = every table
 # Clearer headings where the award viewer's caption is a clause fragment.
 CAPTION_FIX = {
     ("aged-care", 0): "General aged care employees (Schedule B.1)",
-    ("aged-care", 1): "General levels 4 to 7: higher rates when the award's condition applies (see the minimum wages clause of the award)",
+    ("aged-care", 1): "General levels 4 to 7: higher rates for the single most senior food services employee at the facility or site (clause 14.2)",
     ("aged-care", 2): "Direct care employees (Schedule B.2), including personal care workers",
     ("childcare", 0): "Children's services employees",
     ("childcare", 1): "Rates for employees covered by clause 14.1(a)(ii) of the award",
     ("schads", 17): "Home care employees: aged care",
+    # Nurses Award clause 15 headings, read from the award viewer on 18 Dec 2026.
+    ("nurses", 0): "Nursing assistant (clause 15.1(a))",
+    ("nurses", 1): "Student enrolled nurse, other than aged care (clause 15.1(b)(i))",
+    ("nurses", 2): "Enrolled nurse, other than aged care (clause 15.1(b)(ii))",
+    ("nurses", 3): "Registered nurse levels 1 to 5, other than aged care (clause 15.1(c)(i))",
+    ("nurses", 4): "Registered nurse minimum entry rate by degree (clause 15.1(c)(ii)); these graduates move to level 1 pay point 4 or 5",
+    ("nurses", 5): "Nurse practitioner, other than aged care (clause 15.1(d))",
+    ("nurses", 6): "Occupational health nurses (clause 15.1(e))",
+    ("nurses", 7): "Student enrolled nurse, aged care employees (clause 15.2)",
+    ("nurses", 8): "Registered nurses, aged care employees (clause 15.2)",
+    ("nurses", 9): "Nurse practitioner, aged care employees (clause 15.2)",
 }
+# Short page names for Nurses Award rows (table index -> prefix); rows are named from the clause 15 headings.
+NURSE_PREFIX = {0: "Nursing assistant", 1: "Student enrolled nurse", 2: "Enrolled nurse", 4: "Registered nurse entry rate",
+                5: "Nurse practitioner", 7: "Aged care student enrolled nurse", 9: "Aged care nurse practitioner"}
+NURSE_YEARS = [(r"^First year of employment", "first year"), (r"^In excess of 1 year and up to 4 years", "over 1 year up to 4 years"),
+               (r"^In excess of 4 years", "over 4 years"), (r"^First 3 years", "first 3 years"), (r"^In excess of 3 years", "over 3 years")]
 
 AWARDS = {
     "MA000004": ("retail", "Retail", "Shops and supermarkets: sales assistants, checkout operators, shelf stackers, store managers."),
@@ -236,8 +252,39 @@ def schads_group(caption: str) -> str:
     return f"Home care disability level {m.group(1)}" if m else c
 
 
+def row_group(r: dict) -> str:
+    """The row's sub-heading. A row named like a heading ("Registered nurse—level 3") is its own classification."""
+    if re.match(r"^(Registered|Occupational health) nurse—level \d$", r["name"]):
+        return ""
+    return r.get("group", "")
+
+
+def nurse_label(i: int, r: dict) -> str:
+    n = clean_name(r["name"])
+    g = row_group(r).replace("—", " ")
+    if i in (3, 6, 8) and not g:
+        n = n.replace("—", " ")
+        if not n.lower().startswith(("registered", "occupational")):  # "Senior occupational health clinical nurse"
+            return n
+        return ("Aged care " + n[0].lower() + n[1:]) if i == 8 else n
+    if i == 8:
+        for pat, short in NURSE_YEARS:
+            if re.match(pat, n):
+                return f"Aged care {g[0].lower() + g[1:]} {short}"
+    if g and not n.startswith("Senior"):
+        return f"{g} {n[0].lower() + n[1:]}"
+    if n.startswith("Senior"):
+        return n
+    n = (n.replace("Less than 21 years of age", "under 21").replace("21 years of age and over", "21 and over")
+          .replace("Experienced (the holder of a relevant certificate III qualification)", "experienced (Certificate III)")
+          .replace("4 year degree", "(4-year degree)").replace("Masters degree", "(Masters degree)"))
+    return f"{NURSE_PREFIX.get(i, 'Nurse')} {n[0].lower() + n[1:] if n[:1].isupper() and not n.startswith('(') else n}"
+
+
 def row_label(a: dict, t: dict, r: dict) -> str:
     n = clean_name(r["name"])
+    if a["slug"] == "nurses":
+        return nurse_label(next(i for i, x in enumerate(a["tables"]) if x is t), r)
     if a["slug"] == "schads":
         m = re.match(r"Pay point (\d+)", n)
         if m:
@@ -258,9 +305,9 @@ def level_rows(a: dict) -> list[tuple[dict, str, str]]:
     multi = len(tables) > 1
     out, seen = [], set()
     for t in tables:
-        names = [r["name"] for r in t["rows"]]
+        names = [(row_group(r), r["name"]) for r in t["rows"]]
         for r in t["rows"]:
-            if names.count(r["name"]) > 1 or len(r["name"]) > 60:
+            if names.count((row_group(r), r["name"])) > 1 or (len(r["name"]) > 60 and a["slug"] != "nurses"):
                 continue
             label = row_label(a, t, r)
             stem = label if multi else clean_name(r["name"])
@@ -293,7 +340,7 @@ def level_page(a: dict, row: dict, label: str, path: str, siblings, page, ad_slo
              f'<tbody>{"".join(trs)}</tbody></table></div>')
     r_ft = calculate(yearly, "resident")
     sib = "".join(f'<li><a href="{up}{p}">{esc(lab)}: ${r["hourly"]:.2f}</a></li>' for r, lab, p in siblings if p != path)
-    body = f"""<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}pay-rates/index.html">Pay rates</a> › <a href="{up}pay-rates/{a["slug"]}.html">{esc(a["short"])}</a> › {esc(clean_name(row["name"]))}</p>
+    body = f"""<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}pay-rates/index.html">Pay rates</a> › <a href="{up}pay-rates/{a["slug"]}.html">{esc(a["short"])}</a> › {esc(label)}</p>
 <h1>{esc(label)} pay rate 2026-27</h1>
 <p class="lead">The minimum pay for {"an" if label[:1].lower() in "aeiou" else "a"} {esc(label)} under the {esc(a["name"])} is <strong>${h:.2f} an hour</strong> (${wk:,.2f} for a 38-hour week, about {m0(yearly)} a year). Casuals get at least ${casual(h):.2f} an hour with the 25% casual loading. Full time, an Australian resident takes home about <strong>{m0(r_ft["net"] / 52)} a week</strong>.</p>
 {detail_html(row) and f'<p class="small muted">{esc(row["detail"])}</p>'}
@@ -364,10 +411,13 @@ def award_page(a: dict, page, ad_slot, cross_sell) -> tuple[str, str]:
     links = {id(r): p for r, _, p in level_rows(a)}
     for i, t in enumerate(a["tables"]):
         cap = table_caption(a, i)
-        rows = "".join(
-            f'<tr><td>{name_cell(r, links, up)}{detail_html(r)}</td>'
-            f'<td>${r["hourly"]:.2f}</td><td>${casual(r["hourly"]):.2f}</td><td>${r["weekly"]:,.2f}</td><td>{salary_link(up, r["weekly"])}</td></tr>'
-            for r in t["rows"])
+        rows, grp = "", ""
+        for r in t["rows"]:
+            if row_group(r) and row_group(r) != grp:
+                rows += f'<tr class="grp"><th colspan="5">{esc(row_group(r))}</th></tr>'
+            grp = row_group(r)
+            rows += (f'<tr><td>{name_cell(r, links, up)}{detail_html(r)}</td>'
+                     f'<td>${r["hourly"]:.2f}</td><td>${casual(r["hourly"]):.2f}</td><td>${r["weekly"]:,.2f}</td><td>{salary_link(up, r["weekly"])}</td></tr>')
         parts.append(f'<h3>{esc(cap)}</h3><div class="tablewrap"><table class="result award"><thead><tr><th>Classification</th><th>Hourly</th><th>Casual hourly</th><th>Weekly (38 hrs)</th><th>Take-home</th></tr></thead><tbody>{rows}</tbody></table></div>')
     pens = ""
     for t in a.get("penalties", []):
