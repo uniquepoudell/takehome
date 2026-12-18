@@ -20,8 +20,8 @@ jobs:
               except Exception as e:
                   print(code, "missing", e); continue
               print("=====", code)
-                  import json
-                  for j, rt in enumerate(awardparse.rate_tables(h)): print("RT", j, json.dumps(rt)[:300])
+              import json
+              for j, rt in enumerate(awardparse.rate_tables(h)): print("RT", j, json.dumps(rt)[:300])
               for i, (t, w) in enumerate(awardparse.tables(h, wide=True)):
                   if any("$" in c or re.match(r"^[0-9,]+\.[0-9]{2}$", c) for r in t for c in r):
                       print(f"--- T{i} ctx: {w[-400:]}")
