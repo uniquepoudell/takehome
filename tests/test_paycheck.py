@@ -509,6 +509,30 @@ def test_refund_py():
     # concessional cap: 2025-26 is $30,000, 2026-27 $32,500
     assert tax.refund("2025-26", "resident", 150000, 40000, personal_super=13000)["over_cap"]
     assert not tax.refund("2026-27", "resident", 150000, 40000, personal_super=13000)["over_cap"]
+    # v3: family Medicare levy (2025-26 thresholds $47,238 + $4,338 a child; reduction 2% x threshold - 8% x excess)
+    assert tax.refund("2025-26", "resident", 52000, 0, family=True, children=2)["medicare"] == 0
+    assert tax.refund("2025-26", "resident", 52000, 0)["medicare"] == 1040
+    # spouse pays no levy: whole reduction is yours. 2026-27 uses 2025-26 thresholds; 41,000 - 1,000 standard deduction
+    # family 50,000: reduction 944.76 - 0.08 x 2,762 = 723.80; levy 800 - 723.80 = 76.20
+    assert tax.refund("2026-27", "resident", 41000, 0, family=True, spouse_income=10000)["medicare"] == 76.2
+    # spouse also pays levy: shared by taxable income. threshold 55,914 (2 kids), family 66,000:
+    # reduction 1,118.28 - 806.88 = 311.40 x 37/66 = 174.57; levy 740 - 174.57 = 565.43
+    assert tax.refund("2025-26", "resident", 37000, 0, family=True, spouse_income=29000, children=2)["medicare"] == 565.43
+    assert tax.medicare_family(60000) == 1200  # over 1.25 x threshold: full levy
+    # net investment loss: off taxable income, back on for HELP (15% of 90,000 - 67,000)
+    r = tax.refund("2025-26", "resident", 90000, 0, inv_losses=10000, has_help=True)
+    assert r["taxable"] == 80000 and r["repayment_income"] == 90000 and r["help"] == 3450, r
+    # private health rebate squared up: tier 0 under 65 is 24.118% in 2026-27 -> 482.36 back
+    r = tax.refund("2026-27", "resident", 86000, 20000, phi_premium=2000)
+    assert r["phi_entitled"] == 482.36 and r["phi_adjust"] == 482.36 and r["refund"] == round(20000 - r["income_tax"] - r["medicare"] + 482.36, 2), r
+    # $131k is tier 2 (8.038%): took 482.36 as a premium cut, entitled to 160.76, pays back 321.60
+    r = tax.refund("2026-27", "resident", 131000, 0, phi_premium=2000, phi_rebate_received=482.36)
+    assert r["phi_entitled"] == 160.76 and r["phi_adjust"] == -321.6, r
+    assert tax.refund("2026-27", "whm", 60000, 0, phi_premium=2000)["phi_adjust"] == 0
+    # employer super stops at the maximum contribution base: 2025-26 $62,500 a quarter -> 250,000 x 12% = 30,000
+    r = tax.refund("2025-26", "resident", 300000, 0)
+    assert r["concessional"] == 30000 and not r["over_cap"], r
+    assert tax.refund("2026-27", "resident", 300000, 0)["concessional"] == 32499.6  # 270,830 x 12%
 
 
 def test_refund_page_and_js():
@@ -560,6 +584,24 @@ console.log(out.innerHTML);
                 assert "Medicare levy surcharge (Tier" in res.stdout
             if r["over_cap"] and psc:
                 assert "over the" in res.stdout
+        assert 'id="invloss"' in html and 'id="premium"' in html and "medicare-levy-reduction-family-income" in html and "maximum-contributions-base" in html
+        for year, gross, wh, sp, kids, inv, prem, got, help_ in [
+                ("2025-26", 37000, 3000, 29000, 2, 0, 0, 0, 0), ("2026-27", 41000, 3000, 10000, 0, 0, 0, 0, 0),
+                ("2025-26", 52000, 6000, 0, 2, 0, 0, 0, 0), ("2025-26", 90000, 20000, 0, 0, 10000, 0, 0, 1),
+                ("2026-27", 131000, 30000, 0, 0, 0, 2000, 482.36, 0), ("2026-27", 86000, 20000, 0, 0, 0, 2000, 0, 0)]:
+            fam = "family" if sp or kids else "single"
+            vals = {"year": year, "kind": "resident", "gross": str(gross), "withheld": str(wh), "help": str(help_), "status": fam, "spouse": str(sp),
+                    "kids": str(kids), "invloss": str(inv), "premium": str(prem), "rebategot": str(got), "age": "u65", "cover": "all"}
+            res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "calc.js"), str(HERE / "static" / "tools.js"), json.dumps(vals)], capture_output=True, text=True)
+            assert res.returncode == 0, res.stderr
+            r = tax.refund(year, "resident", gross, wh, has_help=bool(help_), family=fam == "family", spouse_income=sp, children=kids,
+                           inv_losses=inv, phi_premium=prem, phi_rebate_received=got)
+            want = f"${int(abs(r['refund']) + 0.5):,} " + ("refund" if r["refund"] >= 0 else "to pay")
+            assert want in res.stdout, (year, gross, want, res.stdout[:400])
+            if fam == "family" and r["medicare"] < gross * 0.02:
+                assert "Family Medicare levy reduction" in res.stdout and "(family reduction)" in res.stdout, res.stdout
+            if prem:
+                assert "Private health insurance rebate:" in res.stdout and ("pay back" in res.stdout or "owed to you" in res.stdout)
 
 
 def test_student_hours_page_and_js():

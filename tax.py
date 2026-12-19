@@ -43,6 +43,28 @@ def medicare(income: float, R=None) -> float:
     return min(income * m["rate"], (income - m["low"]) * 0.10)
 
 
+def medicare_family(taxable: float, R=None, spouse_taxable: float = 0.0, children: int = 0) -> float:
+    """Medicare levy for someone with a spouse or dependent children (Medicare Levy Act 1986 s8).
+    Family income = own + spouse's taxable income. At or under the family threshold (plus an amount per child) no levy;
+    above it the levy is reduced by 2% of the threshold less 8% of the excess, shared between spouses by taxable income
+    when the spouse also pays levy.
+    Only applies when own taxable income is over the single phase-in limit (below that the single reduction applies).
+    Ignores the seniors (SAPTO) thresholds and any unused reduction passed to the spouse (s8(4))."""
+    R = R or RATES
+    m = R["medicare"]
+    single = medicare(taxable, R)
+    if taxable <= m["high"] or "family" not in m:
+        return single
+    fam = taxable + max(0.0, spouse_taxable)
+    thr = m["family"] + m["family_child"] * max(0, children)
+    if fam <= thr:
+        return 0.0
+    red = max(0.0, m["rate"] * thr - 0.08 * (fam - thr))
+    if medicare(spouse_taxable, R) > 0:  # s8(3): shared only when the spouse also pays levy
+        red *= taxable / fam
+    return max(0.0, single - red)
+
+
 def help_repayment(income: float, R=None) -> float:
     h = (R or RATES)["help"]
     if income <= h["threshold"]:
@@ -93,35 +115,49 @@ def year_rates(year: str) -> dict:
 def refund(year: str, kind: str, gross: float, withheld: float, other_income: float = 0.0,
            work_expenses: float = 0.0, other_deductions: float = 0.0, has_help: bool = False,
            personal_super: float = 0.0, rfb: float = 0.0, resc: float = 0.0, cover: str = "all", days_uncovered: int = 0,
-           family: bool = False, spouse_income: float = 0.0, children: int = 0) -> dict:
+           family: bool = False, spouse_income: float = 0.0, children: int = 0, inv_losses: float = 0.0,
+           phi_premium: float = 0.0, phi_rebate_received: float = 0.0, age: str = "u65") -> dict:
     """Tax return estimate: tax on taxable income vs tax withheld. Positive 'refund' is money back.
     From 2026-27 the ATO standard deduction (up to $1,000) is used when it beats itemised work expenses.
     Personal super contributions (with an acknowledged notice of intent) are a deduction. HELP is charged on
     repayment income (taxable + reportable fringe benefits + reportable super contributions); residents without
-    private hospital cover may pay the Medicare levy surcharge (see mls)."""
+    private hospital cover may pay the Medicare levy surcharge (see mls).
+    v3: families get the Medicare levy family reduction (spouse_income is the spouse's taxable income); a net
+    investment loss lowers taxable income but is added back for HELP and MLS; the private health insurance rebate
+    the person is entitled to (tier from income for MLS purposes) is squared up against the rebate already taken as
+    a premium reduction; employer super in the cap check stops at the maximum super contribution base."""
     R = year_rates(year)
     income = max(0.0, gross) + max(0.0, other_income)
     std = min(R.get("standard_deduction", 0), income)
     work = max(max(0.0, work_expenses), std)
     psc = max(0.0, personal_super)
-    taxable = max(0.0, income - work - max(0.0, other_deductions) - psc)
+    inv = max(0.0, inv_losses)
+    taxable = max(0.0, income - work - max(0.0, other_deductions) - psc - inv)
     gross_tax = bracket_tax(taxable, R[kind])
     offset = lito(taxable, R) if kind == "resident" else 0.0
     income_tax = max(0.0, gross_tax - offset)
-    levy = medicare(taxable, R) if kind == "resident" else 0.0
+    if kind != "resident":
+        levy = 0.0
+    elif family:
+        levy = medicare_family(taxable, R, spouse_income, children)
+    else:
+        levy = medicare(taxable, R)
     rsc = max(0.0, resc) + psc
-    repay_income = taxable + max(0.0, rfb) + rsc
+    repay_income = taxable + max(0.0, rfb) + rsc + inv
     loan = help_repayment(repay_income, R) if has_help else 0.0
     days = 365 if cover == "none" else (min(365, max(0, int(days_uncovered))) if cover == "part" else 0)
-    m = mls(year, family, taxable, rfb, rsc, 0.0, spouse_income, children, days) if kind == "resident" else None
+    m = mls(year, family, taxable, rfb, rsc, inv, spouse_income, children, days, age, phi_premium) if kind == "resident" else None
     surcharge = m["surcharge"] if m else 0.0
-    total = income_tax + levy + loan + surcharge
+    phi_adjust = round(m["rebate"] - max(0.0, phi_rebate_received), 2) if m and phi_premium > 0 else 0.0
+    total = income_tax + levy + loan + surcharge - phi_adjust
     cap = R.get("concessional_cap") or R["super_caps"]["concessional"]
-    cc = round(max(0.0, gross) * R["super_rate"] + rsc, 2)
+    mcb = R.get("max_contribution_base") or R["super_caps"]["max_contribution_base"]
+    cc = round(min(max(0.0, gross), mcb) * R["super_rate"] + rsc, 2)
     return {"taxable": round(taxable, 2), "work_deduction": round(work, 2), "used_standard": std > max(0.0, work_expenses),
             "income_tax": round(income_tax, 2), "medicare": round(levy, 2), "help": round(loan, 2),
             "repayment_income": round(repay_income, 2), "mls": surcharge, "mls_tier": m["tier"] if m else 0,
             "concessional": cc, "cap": cap, "over_cap": cc > cap,
+            "phi_entitled": m["rebate"] if m and phi_premium > 0 else 0.0, "phi_adjust": phi_adjust,
             "total": round(total, 2), "refund": round(withheld - total, 2)}
 
 
