@@ -24,6 +24,7 @@ from tax import KINDS, RATES, calculate  # noqa: E402
 import tools  # noqa: E402
 import awards  # noqa: E402
 import holidays  # noqa: E402
+import jobs  # noqa: E402
 
 CFG = json.loads((HERE / "config.json").read_text(encoding="utf-8"))
 esc = html.escape
@@ -322,6 +323,7 @@ def index_page() -> str:
 <section><h2>Popular salaries</h2>{salary_list(popular, up)}<p><a href="salaries.html">All salaries and hourly rates →</a></p></section>
 <section><h2>Work and pay tools</h2><div class="cards">
   <a class="card" href="pay-rates/index.html"><strong>Minimum wage and award rates</strong><span>${tools.MW["hourly"]:.2f} an hour from {tools.MW["from"]}, plus your award's rates.</span><em>Check your pay →</em></a>
+  <a class="card" href="jobs/index.html"><strong>Pay rates by job</strong><span>Chef, nurse, cleaner, security, aged care and more: award pay and take-home.</span><em>Find your job →</em></a>
   <a class="card" href="tools/payslip-checker.html"><strong>Payslip checker</strong><span>Am I being underpaid? Compare your payslip with your award.</span><em>Check →</em></a>
   <a class="card" href="tools/penalty-rates.html"><strong>Penalty rates and overtime</strong><span>Weekend, public holiday and overtime pay for a shift.</span><em>Calculate →</em></a>
   <a class="card" href="public-holidays/index.html"><strong>Public holidays and holiday pay</strong><span>Every state's public holidays for {"-".join(sorted(holidays.HOL["years"]))}, and what you earn working one.</span><em>See dates →</em></a>
@@ -408,6 +410,7 @@ def build(out: Path) -> int:
     pages.update(tools.tool_pages(page, ad_slot, cross_sell, None))
     pages.update(awards.award_pages(page, ad_slot, cross_sell))
     pages.update(holidays.holiday_pages(page, ad_slot, cross_sell))
+    pages.update(jobs.job_pages(page, ad_slot, cross_sell))
     for p, c in pages.items():
         (out / p).parent.mkdir(parents=True, exist_ok=True)
         (out / p).write_text(c, encoding="utf-8")
