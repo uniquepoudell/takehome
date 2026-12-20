@@ -401,7 +401,7 @@ def minimum_wage_page(page, ad_slot, cross_sell) -> str:
 </div>
 <p>A new entry-level rate of {money2(MW["entry_hourly"])} an hour ({money2(MW["entry_weekly"])} a week) can apply only for the first six months of employment. Most workers are covered by an award, which sets a higher minimum for their industry and level.</p>
 {ad_slot()}
-<section><h2>Find your award</h2>{awards_list}</section>
+<section><h2>Find your award</h2><p>Know your job but not your award? See <a href="{up}jobs/index.html">pay rates by job</a>.</p>{awards_list}</section>
 <section><h2>Junior minimum rates (award-free)</h2>
 <p>Workers under 21 who aren't covered by an award get a percentage of the adult minimum. Awards can set their own junior rates: see <a href="{up}pay-rates/junior.html">junior pay rates by award</a>. Apprentices have their own rates: see <a href="{up}pay-rates/apprentice.html">apprentice pay rates by award</a>.</p>
 <div class="tablewrap"><table class="result"><thead><tr><th>Age</th><th>% of adult</th><th>Hourly</th><th>Casual hourly</th></tr></thead><tbody>{junior}</tbody></table></div></section>

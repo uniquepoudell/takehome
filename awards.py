@@ -405,6 +405,15 @@ def extras_note(a: dict) -> str:
     return out + rest[0].upper() + rest[1:] + " rates are in the award itself."
 
 
+def job_links(slug: str, up: str) -> str:
+    import jobs  # jobs imports this module
+    js = jobs.award_jobs(slug)
+    if not js:
+        return ""
+    links = ", ".join(f'<a href="{up}jobs/{j["slug"]}.html">{esc(j["title"].lower())}</a>' for j in js)
+    return f'<li>Pay by job across awards: {links}</li>'
+
+
 def award_page(a: dict, page, ad_slot, cross_sell) -> tuple[str, str]:
     up = "../"
     parts = []
@@ -440,6 +449,7 @@ def award_page(a: dict, page, ad_slot, cross_sell) -> tuple[str, str]:
 <li>Check your payslip against this award: <a href="{up}tools/payslip-checker.html?award={a["slug"]}">payslip checker</a></li>
 <li>Weekend, night and public holiday pay: <a href="{up}tools/penalty-rates.html">penalty rates calculator</a></li>
 <li>Casual or permanent? <a href="{up}tools/casual-vs-permanent.html">Compare</a></li>
+{job_links(a["slug"], up)}
 {f'<li>On a working holiday visa? <a href="{up}tools/working-holiday-regional-work.html">Plan your 88 or 120 days of regional work</a> before the 1 March 2027 changes</li>' if a["slug"] == "horticulture" else ""}
 <li>Think you're underpaid? Talk to the <a href="https://www.fairwork.gov.au/contact-us">Fair Work Ombudsman</a> on 13 13 94. It's free and available to visa holders.</li></ul></section>
 {cross_sell(up)}"""

@@ -1084,6 +1084,37 @@ console.log(out.innerHTML);
                 assert f"${r['etp_tax']:,.2f}" in res.stdout, (c, r, res.stdout[:900])
 
 
+def test_jobs():
+    import jobs
+    assert jobs.detail_items("Cook grade 1; Clerical grade 1") == ["Cook grade 1", "Clerical grade 1"]
+    assert jobs.detail_items("Food and beverage attendant grade 1Kitchen attendant grade 1PGA Associate year 1") == [
+        "Food and beverage attendant grade 1", "Kitchen attendant grade 1", "PGA Associate year 1"]
+    assert jobs.detail_items("Door person/security officer grade 1") == ["Door person/security officer grade 1"]
+    data = jobs.load()
+    by = {a["slug"]: a for a in data}
+    chef = next(j for j in jobs.JOBS if j["slug"] == "chef-cook")
+    rows = jobs.job_rows(chef, data)
+    assert {x["award"]["slug"] for x in rows} == {"hospitality", "restaurant", "clubs"}
+    # every row's rate is the level's rate in awards.json, and the job name is printed beside that level
+    for x in rows:
+        assert x["label"] in x["row"]["detail"] and x["row"] in by[x["award"]["slug"]]["tables"][0]["rows"]
+    rn = jobs.job_rows(next(j for j in jobs.JOBS if j["slug"] == "registered-nurse"), data)
+    assert rn and all("registered nurse" in x["label"].lower() for x in rn)
+    for j in jobs.JOBS:
+        assert jobs.job_rows(j, data), j["slug"]
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d))
+        html = (Path(d) / "jobs" / "chef-cook.html").read_text()
+        lo = min(x["row"]["hourly"] for x in rows)
+        assert f"${lo:.2f}" in html and "find-my-award" in html and "Cook (tradesperson) grade 3" in html
+        assert 'href="../pay-rates/hospitality/level-4.html"' in html
+        idx = (Path(d) / "jobs" / "index.html").read_text()
+        assert all(f'href="{j["slug"]}.html"' in idx for j in jobs.JOBS)
+        assert "jobs/chef-cook.html" in (Path(d) / "pay-rates" / "hospitality.html").read_text()
+        assert "jobs/index.html" in (Path(d) / "index.html").read_text()
+        assert "jobs/index.html" in (Path(d) / "pay-rates" / "index.html").read_text()
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
