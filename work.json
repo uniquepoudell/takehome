@@ -71,5 +71,14 @@
   "nes_sources": [
     ["Fair Work: National Employment Standards", "https://www.fairwork.gov.au/employment-conditions/national-employment-standards"],
     ["Fair Work: notice of termination and redundancy pay", "https://www.fairwork.gov.au/ending-employment/notice-and-final-pay/notice-period"]
-  ]
+  ],
+  "cpi": {
+    "_help": "Latest ABS monthly CPI, annual change. Update after each ABS release (monthly, late in the month).",
+    "annual_pct": 4.9,
+    "period": "12 months to October 2026",
+    "released": "25 November 2026",
+    "sources": [
+      ["ABS: CPI rose 4.9% in the year to October 2026 (25 November 2026)", "https://www.abs.gov.au/media-centre/media-releases/cpi-rose-49-year-october-2026"]
+    ]
+  }
 }
