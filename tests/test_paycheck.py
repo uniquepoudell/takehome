@@ -1115,6 +1115,47 @@ def test_jobs():
         assert "jobs/index.html" in (Path(d) / "pay-rates" / "index.html").read_text()
 
 
+
+def test_pay_rise():
+    if not shutil.which("node"):
+        print("skip test_pay_rise (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+window.RATES = JSON.parse(process.argv[2]); window.WORK = JSON.parse(process.argv[6]);
+window.PayCalc = require(process.argv[5]);
+var vals = JSON.parse(process.argv[4]);
+var out = {};
+var form = {getAttribute: function () { return "payrise"; }, addEventListener: function () {},
+  querySelector: function (s) { if (s === ".tool-out") return out; return {value: vals[s.slice(1)]}; }};
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 || s.indexOf("phpay") > -1 ? [] : [form]; }, getElementById: function () { return null; }};
+require(process.argv[3]);
+console.log(out.innerHTML);
+"""
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "pay-rise.html").read_text()
+        assert 'data-tool="payrise"' in html and "abs.gov.au" in html and "Schedule 5" in html
+        assert "tools/pay-rise.html" in (Path(d) / "pay" / "index.html").read_text()
+        assert "pay-rise.html" in (Path(d) / "pay" / "tools" / "index.html").read_text()
+        rates = html.split("window.RATES=", 1)[1].split(";</script>", 1)[0]
+        work = html.split("window.WORK=", 1)[1].split(";</script>", 1)[0]
+        f = Path(d) / "t.js"; f.write_text(js)
+        R = json.loads(rates)
+        cases = [(dict(pay="70000", per="year", how="pct", rise="5"), 70000, 73500, "resident", False),
+                 (dict(pay="30", per="hour", hours="38", how="new", rise="33", help="1"), 30 * 38 * 52, 33 * 38 * 52, "resident", True),
+                 (dict(pay="1000", per="week", how="pct", rise="3", kind="whm"), 52000, 52000 * 1.03, "whm", False)]
+        for vals_in, old, new, kind, hlp in cases:
+            vals = {"pay": "70000", "per": "year", "hours": "38", "how": "pct", "rise": "4.75", "kind": "resident", "help": "0", "cpi": "4.9"}
+            vals.update(vals_in)
+            res = subprocess.run(["node", str(f), rates, str(HERE / "static" / "tools.js"), json.dumps(vals), str(HERE / "static" / "calc.js"), work],
+                                 capture_output=True, text=True)
+            assert res.returncode == 0, res.stderr
+            a, b = tax.calculate(old, kind, hlp), tax.calculate(new, kind, hlp)
+            dn = b["net"] - a["net"]
+            assert f"+${dn / 52:,.2f} a week" in res.stdout, (vals_in, dn, res.stdout[:600])
+            assert f"${b['net'] / 26:,.2f}" in res.stdout
+        assert "buys less" in res.stdout and "should be at least" in res.stdout
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):
