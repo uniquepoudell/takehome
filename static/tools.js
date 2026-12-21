@@ -441,6 +441,42 @@
       }
       return out;
     },
+    payrise: function (f) {
+      var per = $(f, "per"), hrs = Math.max(0, n(f, "hours")), pay = Math.max(0, n(f, "pay")), rise = n(f, "rise");
+      var mult = { year: 1, month: 12, fortnight: 26, week: 52, hour: 52 * hrs }[per] || 1;
+      var kind = $(f, "kind") || "resident", help = $(f, "help") === "1", cpi = n(f, "cpi");
+      var oldY = pay * mult, newY = $(f, "how") === "new" ? Math.max(0, rise) * mult : oldY * (1 + rise / 100);
+      var pct = oldY ? (newY / oldY - 1) * 100 : 0;
+      var a = P.calculate(R, oldY, kind, help), b = P.calculate(R, newY, kind, help);
+      var dNet = b.net - a.net, dGross = newY - oldY, keep = dGross ? dNet / dGross * 100 : 0;
+      var sign = function (v, f0) { return (v < 0 ? "−" : "+") + (f0 || fmt).format(Math.abs(v)); };
+      var out = big(sign(dNet / 52) + " a week", "extra take-home after tax (" + sign(dNet, fmt0) + " a year), a " + pct.toFixed(2) + "% rise");
+      out += table([
+        ["Pay before tax (year)", fmt0.format(oldY), fmt0.format(newY), sign(dGross, fmt0)],
+        ["Tax" + (kind === "resident" ? " and Medicare levy" : "") + (help ? " and HELP" : ""), fmt0.format(a.total_tax), fmt0.format(b.total_tax), sign(b.total_tax - a.total_tax, fmt0)],
+        ["Take-home a year", fmt0.format(a.net), fmt0.format(b.net), sign(dNet, fmt0)],
+        ["Take-home a fortnight", fmt.format(a.net / 26), fmt.format(b.net / 26), sign(dNet / 26)],
+        ["Take-home a week", fmt.format(a.net / 52), fmt.format(b.net / 52), sign(dNet / 52)],
+        ["Super your employer adds (year)", fmt0.format(a.super), fmt0.format(b.super), sign(b.super - a.super, fmt0)]], ["", "Now", "After the rise", "Change"]);
+      var notes = [];
+      if (dGross > 0) {
+        var to = ["tax"].concat(kind === "resident" ? ["Medicare levy"] : [], help ? ["HELP"] : []);
+        notes.push("You keep " + keep.toFixed(0) + "% of the rise: " + (100 - keep).toFixed(0) + " cents in each extra dollar goes to " + (to.length > 1 ? to.slice(0, -1).join(", ") + " and " + to[to.length - 1] : to[0]) + ".");
+      }
+      if (cpi) {
+        var real = ((1 + pct / 100) / (1 + cpi / 100) - 1) * 100;
+        notes.push(real >= 0 ? "After " + cpi + "% inflation, your pay rises about " + real.toFixed(1) + "% in real terms: it buys more than before."
+          : "After " + cpi + "% inflation, your pay falls about " + Math.abs(real).toFixed(1) + "% in real terms: it buys less than before. A rise of at least " + cpi + "% would keep up.");
+      }
+      var aw = (W.minimum_wage || {}).increase_pct;
+      if (aw && dGross > 0 && pct < aw) notes.push("Award minimum rates rose " + aw + "% from " + W.minimum_wage.from + ". If you're on the award minimum, your rise should be at least that.");
+      if (R.mls && kind === "resident") {
+        var t = R.mls.years[R.year].single[0];
+        if (oldY <= t && newY > t) notes.push("Your new pay is over " + fmt0.format(t) + ": without private hospital cover you may pay the Medicare levy surcharge (single).");
+      }
+      if (notes.length) out += '<ul class="small">' + notes.map(function (x) { return "<li>" + x + "</li>"; }).join("") + "</ul>";
+      return out;
+    },
     student: function (f) {
       var lim = (window.STUDENT_LIMIT || 48), rate = Math.max(0, n(f, "rate")), w1 = Math.max(0, n(f, "w1")), w2 = Math.max(0, n(f, "w2"));
       var research = $(f, "course") === "research", kind = $(f, "kind") || "resident";

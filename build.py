@@ -330,6 +330,7 @@ def index_page() -> str:
   <a class="card" href="tools/working-holiday-regional-work.html"><strong>Working holiday regional work</strong><span>88 or 120 days? Your finish date before the 1 March 2027 changes, and farm pay after tax.</span><em>Plan →</em></a>
   <a class="card" href="tools/student-work-hours.html"><strong>Student visa work hours</strong><span>Check your roster against 48 hours a fortnight and see your yearly pay.</span><em>Plan →</em></a>
   <a class="card" href="tools/abn-tax.html"><strong>ABN and sole trader tax</strong><span>How much to put aside on an ABN, GST, PAYG instalments, and the rate that beats a job.</span><em>Calculate →</em></a>
+  <a class="card" href="tools/pay-rise.html"><strong>Pay rise calculator</strong><span>What a rise adds to your take-home each week, and whether it beats inflation.</span><em>Calculate →</em></a>
   <a class="card" href="tools/final-pay.html"><strong>Final pay and redundancy tax</strong><span>Leaving a job? Unused leave, notice and redundancy pay, and the tax on each part.</span><em>Calculate →</em></a>
   <a class="card" href="tools/tax-refund.html"><strong>Tax refund estimator</strong><span>Refund or bill for 2025-26 and 2026-27, with the new $1,000 standard deduction.</span><em>Estimate →</em></a>
   <a class="card" href="tools/novated-lease.html"><strong>Novated lease calculator</strong><span>Electric car FBT exemption, the 2027 changes, and what a lease saves you vs a loan.</span><em>Calculate →</em></a>
