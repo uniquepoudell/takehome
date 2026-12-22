@@ -1,0 +1,16 @@
+name: Temporary award probe
+on:
+  push:
+    branches: [claude/project-thread-sgzdkp]
+    paths: [.github/workflows/probe.yml]
+permissions:
+  contents: read
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - run: |
+          python3 scripts/fetch_awards.py raw $(python3 -c "import awards; print(' '.join(awards.AWARDS))")
+          tar cJf raw.tar.xz raw && ls -l raw.tar.xz
+          echo BEGINB64; base64 -w 4000 raw.tar.xz; echo ENDB64
