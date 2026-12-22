@@ -302,6 +302,71 @@ def _apprentice_title(cap: str) -> str:
     return "Apprentice rates"
 
 
+def _text(html: str) -> str:
+    return re.sub(r"\s+", " ", htmllib.unescape(re.sub(r"<[^>]+>", " ", re.sub(r"(?s)<(script|style).*?</\1>", " ", html)))).strip()
+
+
+def standard_rate_def(html: str) -> str:
+    """What the award's definitions clause says its weekly "standard rate" is a rate for, e.g. "Retail Employee
+    Level 4 in Table 4" ("" when not defined)."""
+    m = re.search(r"\bstandard (?:weekly )?rate means (?:either )?(?:the )?[^.;]{0,60}?\brate (?:as stated )?for (?:an? |the )?([^.;]{4,90})", _text(html))
+    return re.split(r"\s+(?:in|employee in) (?:clause|Table)\b", m.group(1))[0].strip() if m else ""
+
+
+def adult_apprentice_rule(html: str):
+    """The award's rule for apprentices aged 21 or over who started from 2014:
+    {clause, first_pct, first_base}. First year: the higher of first_pct% of first_base and the normal apprentice
+    rate. Later years: the higher of the award's lowest adult rate and the normal rate. first_pct is None when the
+    lowest adult rate applies in every year (Construction). None when the award's wording doesn't match."""
+    t = _text(html)
+    low = (r"lowest (?:rate in (?:Table \d+|clause [\d.]+)|adult classification in clause [\d.]+)")
+    m = re.search(r"adult apprentice who[^%]{0,330}?first year of their apprenticeship[^%]{0,130}?(\d+)% of the (?:minimum (?:rate|wage) for (?:an? |the )?)?"
+                  r"(.{4,70}?)(?: in clause [\d.()a-z]+)?(?:;? or\b|,)(?=.{0,1100}?(?:second|2nd) (?:and|or a?) ?subsequent years? .{0,170}?" + low + ")", t)
+    if m:
+        pct, base = int(m.group(1)), m.group(2)
+    else:
+        m = re.search(r"adult apprentices commencing their apprenticeship on or after 1 January 2014 will be paid as set out in the following table"
+                      r".{0,80}?1st year (\d+)% of the minimum rate for (Electrical Worker Grade 5) 2nd year EW1 3rd year EW1 4th year EW1", t)
+        if m:
+            pct, base = int(m.group(1)), m.group(2)
+        else:
+            m = re.search(r"rate of pay of an adult apprentice will be the ordinary hourly rate prescribed for the lowest paid classification in clause", t)
+            if not m:
+                return None
+            pct, base = None, ""
+    heads = re.findall(r"\b(\d{2}\.\d) (?:Minimum rates for )?[Aa]dult apprentice", t[:m.end()])
+    c = heads[-1] if heads else (re.findall(r"\b(\d{2}\.\d) [A-Z]", t[:m.start()]) or [""])[-1]
+    return {"clause": c, "first_pct": pct, "first_base": re.sub(r" in clause [\d.()a-z]+$", "", base.strip(" ,;"))}
+
+
+def _stage_dollar_tables(html: str):
+    """Manufacturing prints one table with % / weekly / hourly for each of three groups (not completed Year 12,
+    completed Year 12, adult). Split it into one table per group."""
+    for t, cap in tables(html, wide=True):
+        if len(t) < 5 or "adult apprentice" not in " ".join(t[1]).lower() or not re.search(r"on and from 1 January,? 2014", cap):
+            continue
+        if len(t[1]) != 4 or any(len(r) != 10 for r in t[2:]):
+            return []
+        m = re.search(r"% of (.+)", t[2][1])
+        base = re.sub(r"\s*/\s*", "/", m.group(1)).strip() if m else ""
+        out = []
+        for g, who in enumerate(t[1][1:]):
+            rows = []
+            for r in t[3:]:
+                p, w, h = r[1 + g * 3], _money(r[2 + g * 3]), _money(r[3 + g * 3])
+                if w is None or h is None or not r[0].strip().isdigit():
+                    return []
+                pct = _apprentice_pct(p)
+                rows.append({"stage": f"Stage {r[0].strip()}", "pcts": [pct] if pct else [], "hourly": h, "weekly": w,
+                             "detail": f"{pct:g}% of the {base} rate" if pct else f"{p} rate"})
+            adult = "adult" in who.lower()
+            title_ = "Adult apprentices" if adult else f"Apprentices: {who[0].lower() + who[1:]}"
+            out.append({"title": f"{title_} (started on or after 1 January 2014)", "base": f"{base} rate", "columns": [],
+                        "rows": rows, **({"adult": True} if adult else {})})
+        return out
+    return []
+
+
 def apprentice_tables(html: str, limit: int = 4):
     """Apprentice rate tables: [{title, base, columns, rows: [{stage, pcts, hourly, weekly, detail}]}].
 
@@ -310,7 +375,9 @@ def apprentice_tables(html: str, limit: int = 4):
     `pcts` line up with `columns` (e.g. not completed / completed Year 12); hourly/weekly are the dollar amounts
     printed in the award, when it prints them.
     """
-    out, seen = [], set()
+    out, seen = _stage_dollar_tables(html), set()
+    if out:
+        return out
     for t, cap in tables(html, wide=True):
         if len(t) < 3:
             continue

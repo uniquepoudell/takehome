@@ -14,7 +14,8 @@ from pathlib import Path
 
 HERE = Path(__file__).resolve().parent
 sys.path.insert(0, str(HERE))
-from awardparse import apprentice_tables, junior_pct, junior_tables, penalty_tables, rate_tables, title  # noqa: E402
+from awardparse import (adult_apprentice_rule, apprentice_tables, junior_pct, junior_tables, penalty_tables,  # noqa: E402
+                        rate_tables, standard_rate_def, title)  # noqa: E402
 from tax import KINDS, calculate  # noqa: E402
 
 # Awards whose first table mixes streams or lacks labels; their level pages wait for clearer labels (see ROADMAP).
@@ -93,6 +94,7 @@ def parse(raw_dir: Path) -> dict:
                          "name": re.sub(r"\s*\[MA\d+\]", "", title(html)),
                          "min_hourly": min(hourly), "tables": tables, "penalties": penalty_tables(html),
                          "juniors": junior_tables(html), "apprentices": apprentice_tables(html),
+                         "std_def": standard_rate_def(html), "adult_app": adult_apprentice_rule(html),
                          "source": f"https://awards.fairwork.gov.au/{code}.html", "fetched": date.today().isoformat()}
                 ok += 1
         if entry is None and code in old:
@@ -195,8 +197,21 @@ def junior_section(a: dict, row: dict | None, label: str, up: str, level_page: b
             f'Casual rates add the 25% casual loading. <a href="{up}pay-rates/junior.html">Compare junior rates across awards</a>. Source: <a href="{esc(a["source"])}">{esc(a["name"])}</a>, junior rates clause (checked {esc(a["fetched"])}).</p></section>')
 
 
-def apprentice_table_html(t: dict) -> str:
+def _worked_table_html(a: dict, t: dict) -> str:
+    """Two or more % columns, or no printed dollars: show hourly dollars worked out from the base rate, with the %."""
+    cols = t["columns"] or ["Hourly"]
+    trs = "".join(f"<tr><td>{esc(r['stage'])}</td>" + "".join(
+        f"<td>${apprentice_rate(a, t, r, i)[1]:.2f}<br><small class=\"muted\">{p:g}%<br>${apprentice_rate(a, t, r, i)[0]:,.2f}/week</small></td>"
+        for i, p in enumerate(r["pcts"])) + "</tr>" for r in t["rows"])
+    return (f'<h3>{esc(t["title"])} <span class="muted small">(hourly, worked out from the {esc(t["base"])}: '
+            f'${apprentice_base(a, t["base"]):,.2f} a week)</span></h3><div class="tablewrap"><table class="result award apprentice"><thead><tr><th>Stage</th>'
+            f'{"".join(f"<th>{esc(c)}</th>" for c in cols)}</tr></thead><tbody>{trs}</tbody></table></div>')
+
+
+def apprentice_table_html(a: dict, t: dict) -> str:
     """Hourly first (what people look for), then the award's percentages, weekly and any wording."""
+    if not any(r["hourly"] or r["detail"] for r in t["rows"]) and all(apprentice_rate(a, t, r) for r in t["rows"]):
+        return _worked_table_html(a, t)
     has_h = any(r["hourly"] for r in t["rows"])
     has_w = any(r["weekly"] for r in t["rows"])
     has_d = any(r["detail"] for r in t["rows"])
@@ -221,20 +236,50 @@ def apprentice_table_html(t: dict) -> str:
             f'<tbody>{"".join(trs)}</tbody></table></div>')
 
 
+APP_ALLOWANCES = {  # all-purpose allowances the award adds to apprentice rates (clauses 16.4 and 19.7(c))
+    "electrical": "Electrical apprentices also get the tool allowance and a share of the industry and electrician's licence allowances on top of these minimums, so the full hourly rate is higher.",
+    "construction": "Construction apprentices also get tool and industry allowances on top of these minimums, so the full hourly rate is higher.",
+}
+
+
+def adult_apprentice_html(a: dict) -> str:
+    groups = adult_apprentices(a)
+    if not groups:
+        return ""
+    rule = a.get("adult_app") or {}
+    low = min(r["weekly"] for r in a["tables"][0]["rows"])
+    later = f"the award's lowest adult rate (${low:,.2f} a week) or the normal apprentice rate for that year, whichever is higher"
+    if any(t.get("adult") for t in a["apprentices"]):
+        how = "The award prints these rates."
+    elif rule.get("first_pct"):
+        how = f"First year: {rule['first_pct']}% of the {esc(rule['first_base'])} or the normal first-year rate, whichever is higher. After that: {later}."
+    else:
+        how = f"Every stage: {later}."
+    clause = f" (clause {esc(rule['clause'])})" if rule.get("clause") else ""
+    tabs = "".join((f'<h4>{esc(g["title"])}</h4>' if g["title"] else "")
+                   + '<div class="tablewrap"><table class="result award apprentice"><thead><tr><th>Stage</th><th>Hourly</th><th>Weekly (38 hrs)</th></tr></thead><tbody>'
+                   + "".join(f"<tr><td>{esc(st)}</td><td>${h:.2f}</td><td>${w:,.2f}</td></tr>" for st, w, h in g["rows"]) + "</tbody></table></div>" for g in groups)
+    return (f'<h3 id="adult-apprentice">Adult apprentices: 21 or older at the start</h3><p>For apprenticeships started on or after 1 January 2014{clause}. {how}</p>{tabs}'
+            f'<p class="small muted">Already worked for the same employer before the apprenticeship? You may keep your old minimum rate if it is higher. '
+            f'The award sets how long you must have worked there.</p>')
+
+
 def apprentice_section(a: dict, up: str) -> str:
-    ts = a.get("apprentices") or []
+    ts = [t for t in current_apprentices(a) if not t.get("adult")]
     if not ts:
         return ""
-    any_dollars = any(r["hourly"] for t in ts for r in t["rows"])
-    how = ("Where the award prints dollar amounts they are shown; otherwise the award sets a percentage of a base rate, "
-           "and the base (usually the award's \"standard rate\") is defined in the award's definitions clause.") if any_dollars else (
-           "The award sets each rate as a percentage of a base rate, usually the award's \"standard rate\", which is defined in the award's definitions clause. "
-           "Multiply that weekly rate by the percentage, then divide by 38 for the hourly rate.")
+    worked = all(apprentice_rate(a, t, r) for t in ts for r in t["rows"])
+    how = ("Dollar amounts are the ones the award prints, or the award's percentage of its base rate (weekly rate times the percentage, divided by 38)." if worked else
+           "Where the award prints dollar amounts they are shown; otherwise the award sets a percentage of a base rate, "
+           "and the base (usually the award's \"standard rate\") is defined in the award's definitions clause.")
+    allow = f' {APP_ALLOWANCES[a["slug"]]}' if a["slug"] in APP_ALLOWANCES else ""
+    adult = adult_apprentice_html(a)
+    other = "School-based apprentices" if adult else "Adult apprentices (21 and over) and school-based apprentices"
     return (f'<section id="apprentice"><h2>Apprentice pay rates</h2>'
-            f'<p>Apprentices under the {esc(a["name"])} are paid by year or stage of their apprenticeship. {how} '
-            f'Adult apprentices (21 and over) and school-based apprentices can have different rates, so check the award.</p>'
-            f'{"".join(apprentice_table_html(t) for t in ts)}'
-            f'<p class="small muted">Casual hourly adds the 25% casual loading. <a href="{up}pay-rates/apprentice.html">Compare apprentice rates across awards</a>. '
+            f'<p>Apprentices under the {esc(a["name"])} are paid by year or stage of their apprenticeship. {how}{allow} '
+            f'{other} can have different rates, so check the award.</p>'
+            f'{"".join(apprentice_table_html(a, t) for t in ts)}{adult}'
+            f'<p class="small muted">Casual hourly, where shown, adds the 25% casual loading. <a href="{up}pay-rates/apprentice.html">Compare apprentice rates across awards</a>. '
             f'Source: <a href="{esc(a["source"])}">{esc(a["name"])}</a>, apprentice rates clause (checked {esc(a["fetched"])}). '
             f'Tables for apprentices who started before 2014 or 2015 are left out.</p></section>')
 
@@ -522,24 +567,38 @@ def apprentice_hub(awards_: list[dict], page, ad_slot, cross_sell) -> str:
     up = "../"
     trs = []
     for a in awards_:
-        for t in a.get("apprentices") or []:
+        for t in current_apprentices(a):
+            if t.get("adult"):
+                continue
             r1 = t["rows"][0]
             pct = " / ".join(f"{p:g}%" for p in r1["pcts"]) or esc(r1["detail"]) or "—"
             last = t["rows"][-1]
-            pct_last = " / ".join(f"{p:g}%" for p in last["pcts"]) or "—"
-            hourly = f"${r1['hourly']:.2f}" if r1["hourly"] else "—"
+            pct_last = " / ".join(f"{p:g}%" for p in last["pcts"]) or (esc(last["detail"]) if len(last["detail"]) < 30 else "see award")
+            hourly, hourly_last = (" / ".join(f"${x[1]:.2f}" for x in (apprentice_rate(a, t, r, i) for i in range(len(t["columns"]) or 1)) if x) or "—"
+                                   for r in (r1, last))
             cols = f'<br><small class="muted">{esc(" / ".join(t["columns"]))}</small>' if t["columns"] else ""
             trs.append(f'<tr><td><a href="{up}pay-rates/{a["slug"]}.html#apprentice">{esc(a["short"])}</a><br><small class="muted">{esc(t["title"])}</small></td>'
-                       f'<td>{hourly}</td><td>{pct}{cols}</td><td>{esc(last["stage"])}: {pct_last}</td><td><small>{esc(t["base"])}</small></td></tr>')
+                       f'<td>{hourly}</td><td>{pct}{cols}</td><td>{hourly_last}<br><small class="muted">{esc(last["stage"])}: {pct_last}</small></td><td><small>{esc(t["base"])}</small></td></tr>')
     none_ = ", ".join(f'<a href="{up}pay-rates/{a["slug"]}.html">{esc(a["short"])}</a>' for a in awards_ if not a.get("apprentices"))
+    ad = []
+    for a in awards_:
+        for g in adult_apprentices(a):
+            rs = g["rows"]
+            title_ = f'<br><small class="muted">{esc(g["title"])}</small>' if g["title"] else ""
+            ad.append(f'<tr><td><a href="{up}pay-rates/{a["slug"]}.html#adult-apprentice">{esc(a["short"])}</a>{title_}</td>'
+                      f'<td>${rs[0][2]:.2f}</td><td>${rs[1][2]:.2f}</td><td>${rs[-1][2]:.2f}<br><small class="muted">{esc(rs[-1][0])}</small></td></tr>')
     body = f"""<p class="crumbs"><a href="{up}index.html">Calculator</a> › <a href="{up}pay-rates/index.html">Pay rates</a> › Apprentice rates</p>
 <h1>Apprentice pay rates in Australia 2026-27</h1>
 <p class="lead">Apprentices are paid a percentage of a trade rate that rises each year (or stage) of the apprenticeship. Here are the apprentice rates in each major award, copied from the awards on the Fair Work website.</p>
 {ad_slot()}
 <section><h2>Apprentice rates by award</h2>
 <div class="tablewrap"><table class="result award apprentice-hub"><thead><tr><th>Award and apprenticeship</th><th>First-year hourly</th><th>First year or stage</th><th>Final year or stage</th><th>Percentage of</th></tr></thead><tbody>{"".join(trs)}</tbody></table></div>
-<p class="small muted">First-year hourly is shown where the award prints it. Where there are two percentages, the first is for apprentices who have not completed Year 12 and the second for those who have. The base rate (often called the "standard rate") is defined in each award. Casuals get 25% more. Rates for adult apprentices and for apprentices who started before 2014 or 2015 are different and are not shown.</p></section>
-<section><h2>Awards with no apprentice rate table</h2><p>We found no apprentice rate table in these awards: {none_}. Apprentices in these industries may be covered by a trade award instead. The Manufacturing award sets apprentice rates by stage and by school year completed, which we don't show yet: see the award itself. If unsure, ask the Fair Work Ombudsman.</p></section>
+<p class="small muted">Hourly rates are the dollars the award prints, or its percentage of the base rate (weekly rate times the percentage, divided by 38). Electrical and construction apprentices get all-purpose allowances on top. Where there are two percentages, the first is for apprentices who have not completed Year 12 and the second for those who have. The base rate (often called the "standard rate") is defined in each award. Rates for apprentices who started before 2014 or 2015 are different and are not shown.</p></section>
+<section id="adult"><h2>Adult apprentice rates (21 or older at the start)</h2>
+<p>If you were 21 or older when you started, most awards pay you more: usually 80% of the trade rate in first year, then at least the award's lowest adult rate. These are for apprenticeships started on or after 1 January 2014.</p>
+<div class="tablewrap"><table class="result award"><thead><tr><th>Award</th><th>First year or stage</th><th>Second</th><th>Final</th></tr></thead><tbody>{"".join(ad)}</tbody></table></div>
+<p class="small muted">Hourly minimums. If you already worked for the same employer you may keep your old minimum rate if it is higher: see the award.</p></section>
+<section><h2>Awards with no apprentice rate table</h2><p>We found no apprentice rate table in these awards: {none_}. Apprentices in these industries may be covered by a trade award instead.  If unsure, ask the Fair Work Ombudsman.</p></section>
 <section><h2>Check your pay</h2><ul class="list">
 <li>Take-home pay after tax: <a href="{up}index.html">tax calculator</a>. Many first-year apprentices earn under the $18,200 tax-free threshold for part of the year.</li>
 <li>Under 21 and not an apprentice? See <a href="{up}pay-rates/junior.html">junior pay rates</a>.</li>
@@ -547,7 +606,7 @@ def apprentice_hub(awards_: list[dict], page, ad_slot, cross_sell) -> str:
 <p class="small muted">Sources: apprentice rate clauses of each award on the <a href="https://awards.fairwork.gov.au/">Fair Work award viewer</a>, checked automatically. General information only.</p></section>
 {cross_sell(up)}"""
     return page("pay-rates/apprentice.html", "Apprentice pay rates 2026-27: every award, by year of apprenticeship",
-                "Apprentice pay rates by year under the Retail, Hospitality, Hair and Beauty, Construction, Electrical and other awards, from the Fair Work award viewer.", body, up)
+                "Apprentice pay rates by year under the Retail, Hospitality, Hair and Beauty, Construction, Electrical, Manufacturing and other awards, plus adult apprentice rates, from the Fair Work award viewer.", body, up)
 
 
 _PEN_KEYS = (("sat", "saturday"), ("sun", "sunday"), ("ph", "public holiday"))
@@ -789,30 +848,129 @@ def _named_base(a: dict, base: str) -> float | None:
     return hits.pop() if len(hits) == 1 else None
 
 
+def _main_table_base(a: dict, name: str) -> float | None:
+    """Weekly rate for a classification the award defines by pointing at its main minimum rates table ("Retail
+    Employee Level 4 in Table 4", "aged care employee—general—level 4 in clause 14.1"): looked up in that table only,
+    because later tables reuse the same level names."""
+    m = re.search(r"\b(level|grade)\s*(\d+)\b", name.lower())
+    if not m or not a.get("tables"):
+        return None
+    pat = re.compile(rf"\b{m.group(1)}\s*{m.group(2)}\b(?![.\d])", re.I)
+    hits = {r["weekly"] for r in a["tables"][0]["rows"] if r.get("weekly") and pat.search(r["name"])}
+    return hits.pop() if len(hits) == 1 else None
+
+
+def apprentice_base(a: dict, base: str) -> float | None:
+    """Weekly dollars behind an apprentice table's base: a named classification, or the award's "standard rate"
+    (worked back from printed dollars, else from the definitions clause). None when we can't tell."""
+    named = _named_base(a, base)
+    if named:
+        return named
+    b = base.lower()
+    if "standard" in b:
+        std, defined = _std_rate(a), _main_table_base(a, a.get("std_def") or "")
+        return None if std and defined and abs(std - defined) > 0.005 else std or defined
+    # Aged care: "level 4 in clause 14.1", the first table; the second is only for the senior food services employee
+    if a.get("slug") == "aged-care" and "general" in b:
+        return _main_table_base(a, base)
+    return None
+
+
+def apprentice_rate(a: dict, t: dict, r: dict, i: int = 0) -> tuple[float, float] | None:
+    """(weekly, hourly) for one apprentice row and % column: as printed, or % of the base rate."""
+    if r.get("hourly") and len(t["columns"]) < 2:
+        return r.get("weekly") or round(r["hourly"] * 38, 2), r["hourly"]
+    bw = apprentice_base(a, t["base"])
+    if not bw or i >= len(r["pcts"]):
+        return None
+    w = _app_weekly(bw, r["pcts"][i])
+    return w, _half_up(w / 38)
+
+
+_FIRST_YEAR = ("1st year", "first", "1st 6 months", "2nd 6 months")
+
+
+def adult_apprentices(a: dict) -> list[dict]:
+    """Adult apprentice rates (21+ at the start): [{title, clause, first, low, rows: [[stage, weekly, hourly]]}].
+
+    Applies the award's own "whichever is the greater" rule (see awardparse.adult_apprentice_rule). Apprenticeships
+    with the same rates are merged. Tables by competency stage are left out where the rule depends on the year.
+    """
+    printed = [t for t in current_apprentices(a) if t.get("adult")]
+    if printed:
+        return [{"title": "", "rows": [[r["stage"], r["weekly"], r["hourly"]] for r in t["rows"]]} for t in printed]
+    rule = a.get("adult_app")
+    if not rule or not a.get("tables"):
+        return []
+    low = min(r["weekly"] for r in a["tables"][0]["rows"])
+    first = None
+    if rule["first_pct"]:
+        bw = apprentice_base(a, rule["first_base"])
+        if not bw:
+            return []
+        first = _app_weekly(bw, rule["first_pct"])
+    out: list[dict] = []
+    for t in current_apprentices(a):
+        rows = []
+        for r in t["rows"]:
+            if first and r["stage"].lower().startswith("stage"):
+                break
+            floor = first if first and r["stage"].lower().startswith(_FIRST_YEAR) else low
+            normal = [apprentice_rate(a, t, r, i) for i in range(len(t["columns"]) or 1)]
+            if any(n is None for n in normal) or len({max(floor, n[0]) for n in normal}) != 1:
+                break  # no dollar figure, or it depends on Year 12: don't guess
+            w = max(floor, normal[0][0])
+            rows.append([r["stage"], w, _half_up(w / 38)])
+        if len(rows) != len(t["rows"]):
+            continue
+        title_ = re.sub(r"^(?:Minimum rates for )?junior apprentices?\s*—\s*", "", _app_title(t), flags=re.I)
+        title_ = title_[:1].upper() + title_[1:]
+        same = next((o for o in out if all(x[1:] == y[1:] and x[0] == y[0] for x, y in zip(o["rows"], rows))), None)
+        if same:
+            if len(rows) > len(same["rows"]):
+                same["rows"] = rows
+            if title_ not in same["titles"]:
+                same["titles"].append(title_)
+        else:
+            out.append({"titles": [title_], "rows": rows})
+    return [{"title": "" if len(out) == 1 else " / ".join(o["titles"]), "rows": o["rows"]} for o in out]
+
+
+def current_apprentices(a: dict) -> list[dict]:
+    """Apprentice tables without ones a later table replaces for newer starters (Aged care gardening: 2014 starters,
+    then "on or after 1 January 2015"), so nobody is shown an old percentage."""
+    ts = a.get("apprentices") or []
+    return [t for i, t in enumerate(ts)
+            if not any(_app_title(t) == _app_title(n) and "started on or after" in n["title"] and "started on or after" not in t["title"]
+                       for n in ts[i + 1:])]
+
+
+def _app_title(t: dict) -> str:
+    title_ = re.sub(r"\s*\((?:nominal term|started on or after[^)]*|start january[^)]*)\)", "", t["title"], flags=re.I).strip()
+    return re.sub(r"\s+minimum rates\b", "", title_)
+
+
 def payslip_apprentices(a: dict) -> list:
     """Apprentice base rates for the payslip checker: [[label, hourly], ...]. Uses the dollars the award prints, or
     the award's % of a base rate where that base can be found in the award itself (its printed standard rate, or a
     uniquely named classification). Tables we can't put a dollar figure on are left out."""
     out = []
-    std = _std_rate(a)
-    for t in a.get("apprentices") or []:
-        b = t["base"].lower()
-        named = _named_base(a, t["base"])
-        bw = named if named else (std if b in ("standard rate", "standard weekly rate") else None)
-        cols = t["columns"] or [""]
-        title_ = re.sub(r"\s*\((?:nominal term|started on or after[^)]*|start january[^)]*)\)", "", t["title"]).strip()
-        title_ = re.sub(r"\s+minimum rates\b", "", title_)
+
+    def add(lab: str, h: float) -> None:
+        if not any(o[0] == lab[:110] for o in out):
+            out.append([lab[:110], h])
+
+    for t in current_apprentices(a):
+        if t.get("adult"):
+            continue
         for r in t["rows"]:
-            for i, col in enumerate(cols):
-                if r.get("hourly") and len(cols) == 1:
-                    h = r["hourly"]
-                elif bw and i < len(r["pcts"]):
-                    h = _half_up(_app_weekly(bw, r["pcts"][i]) / 38)
-                else:
-                    continue
-                lab = f"{title_}: {r['stage']}" + (f" ({col[:1].lower() + col[1:]})" if col else "")
-                if not any(o[0] == lab for o in out):
-                    out.append([lab[:110], h])
+            for i, col in enumerate(t["columns"] or [""]):
+                rate = apprentice_rate(a, t, r, i)
+                if rate:
+                    add(f"{_app_title(t)}: {r['stage']}" + (f" ({col[:1].lower() + col[1:]})" if col else ""), rate[1])
+    for g in adult_apprentices(a):
+        for stage, _, h in g["rows"]:
+            add("Adult apprentice (21+ at start)" + (f", {g['title']}" if g["title"] else "") + f": {stage}", h)
     return out
 
 
@@ -882,7 +1040,7 @@ def payslip_page(data: list[dict], page, ad_slot, cross_sell) -> str:
 <h2>How the check works</h2>
 <ul><li><strong>Award minimum:</strong> hours times the award's minimum hourly rate for your level, times the rate % for each kind of hour. Casual ordinary hours get the 25% casual loading. Junior rates are the award's % of the adult rate for your age, worked out the way Fair Work does it (from the weekly rate). Apprentice rates are the award's dollar rate for your year or stage (see below). Allowances and your actual roster rules are not included, so treat a small gap as a reason to check, not proof.</li>
 <li><strong>Overtime:</strong> enter weekday overtime split into the first hours and the rest (the award says how many hours count as "first", usually 2 or 3 a day). Overtime on a Sunday or public holiday has its own rows, because it usually pays 200% and 250%. A few awards also set their own Saturday overtime rate (Hospitality: 200% for all weekend overtime; Restaurants: 175% for the first 2 hours on a Saturday, then 200%), and those awards show a Saturday overtime row.</li>
-<li><strong>Apprentices:</strong> pick your apprenticeship and year to use the award's apprentice rate as the base. Penalty and overtime percentages then apply to that rate. We list a stage only where the award prints the dollar rate, or where its percentage is of a rate the award itself names (for example "the minimum rate for the Electrical worker grade 5"); worked out as that weekly rate times the %, rounded to the cent, divided by 38. Adult apprentices (21 and over) and school-based apprentices can have higher or different rates, so check the award.</li>
+<li><strong>Apprentices:</strong> pick your apprenticeship and year to use the award's apprentice rate as the base. Penalty and overtime percentages then apply to that rate. We list a stage only where the award prints the dollar rate, or where its percentage is of a rate the award itself names (for example "the minimum rate for the Electrical worker grade 5"); or of the "standard rate" it defines; worked out as that weekly rate times the %, rounded to the cent, divided by 38. If you were 21 or older when you started, pick the "Adult apprentice" option. Electrical and construction apprentices get allowances on top. School-based apprentices can have different rates, so check the award.</li>
 <li><strong>Part time:</strong> most awards pay part-time staff the full-time rates. A few, like Cleaning, give part-time staff an allowance on top (15% in the Cleaning award's table): pick "Part time" there and we use the award's part-time column.</li>
 <li><strong>Tax withheld:</strong> a rough estimate from yearly tax on this pay repeated all year. Your employer uses the ATO withholding schedules, which round differently, so a gap of a few dollars is normal. For the exact figure use the <a href="https://www.ato.gov.au/calculators-and-tools/tax-withheld-calculator">ATO tax withheld calculator</a>.</li>
 <li><strong>Super:</strong> 12% of ordinary time earnings. Penalty rates for ordinary hours count; overtime doesn't (ATO list of <a href="https://www.ato.gov.au/businesses-and-organisations/super-for-employers/paying-super-contributions/how-much-super-to-pay/list-of-payments-that-are-ordinary-time-earnings">payments that are ordinary time earnings</a>).</li></ul>
