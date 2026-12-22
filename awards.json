@@ -344,8 +344,14 @@
      ]
     }
    ],
+   "std_def": "Retail Employee Level 4",
+   "adult_app": {
+    "clause": "17.4",
+    "first_pct": 80,
+    "first_base": "standard weekly rate"
+   },
    "source": "https://awards.fairwork.gov.au/MA000004.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000009",
@@ -793,8 +799,14 @@
      ]
     }
    ],
+   "std_def": "Level 4 classification (Cook (tradesperson) grade 3)",
+   "adult_app": {
+    "clause": "19.5",
+    "first_pct": 80,
+    "first_base": "standard weekly rate"
+   },
    "source": "https://awards.fairwork.gov.au/MA000009.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000003",
@@ -1032,8 +1044,10 @@
     }
    ],
    "apprentices": [],
+   "std_def": "fast food employee level 2",
+   "adult_app": null,
    "source": "https://awards.fairwork.gov.au/MA000003.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000119",
@@ -1309,8 +1323,14 @@
      ]
     }
    ],
+   "std_def": "Level 4 classification (Cook grade 3 (tradesperson))",
+   "adult_app": {
+    "clause": "18.5",
+    "first_pct": 80,
+    "first_base": "standard rate"
+   },
    "source": "https://awards.fairwork.gov.au/MA000119.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000002",
@@ -1525,8 +1545,10 @@
     }
    ],
    "apprentices": [],
+   "std_def": "Level 2, Year 1",
+   "adult_app": null,
    "source": "https://awards.fairwork.gov.au/MA000002.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000022",
@@ -1689,8 +1711,10 @@
     }
    ],
    "apprentices": [],
+   "std_def": "Cleaning Services Employee Level 1",
+   "adult_app": null,
    "source": "https://awards.fairwork.gov.au/MA000022.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000018",
@@ -1989,8 +2013,14 @@
      ]
     }
    ],
+   "std_def": "",
+   "adult_app": {
+    "clause": "14.6",
+    "first_pct": 80,
+    "first_base": "aged care employee—general—level 4"
+   },
    "source": "https://awards.fairwork.gov.au/MA000018.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000100",
@@ -2521,8 +2551,10 @@
    "penalties": [],
    "juniors": [],
    "apprentices": [],
+   "std_def": "",
+   "adult_app": null,
    "source": "https://awards.fairwork.gov.au/MA000100.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000120",
@@ -2689,8 +2721,14 @@
      ]
     }
    ],
+   "std_def": "Children’s Services Employee Level 3—Qualified Educator",
+   "adult_app": {
+    "clause": "14.5",
+    "first_pct": 80,
+    "first_base": "Level 3— Qualified Educator"
+   },
    "source": "https://awards.fairwork.gov.au/MA000120.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000034",
@@ -3216,8 +3254,10 @@
    "penalties": [],
    "juniors": [],
    "apprentices": [],
+   "std_def": "Registered nurse—other than aged care employee—level 1 Pay point 1",
+   "adult_app": null,
    "source": "https://awards.fairwork.gov.au/MA000034.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000027",
@@ -3577,8 +3617,14 @@
      ]
     }
    ],
+   "std_def": "Health Professional employee—level 1—AQF 7—1st year",
+   "adult_app": {
+    "clause": "16.7",
+    "first_pct": 80,
+    "first_base": "Level 4"
+   },
    "source": "https://awards.fairwork.gov.au/MA000027.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000016",
@@ -3687,8 +3733,10 @@
    ],
    "juniors": [],
    "apprentices": [],
+   "std_def": "Security Officer Level 3",
+   "adult_app": null,
    "source": "https://awards.fairwork.gov.au/MA000016.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000028",
@@ -3788,8 +3836,10 @@
     }
    ],
    "apprentices": [],
+   "std_def": "Level 2",
+   "adult_app": null,
    "source": "https://awards.fairwork.gov.au/MA000028.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000010",
@@ -4207,9 +4257,134 @@
      ]
     }
    ],
-   "apprentices": [],
+   "apprentices": [
+    {
+     "title": "Apprentices: has not completed Year 12 (started on or after 1 January 2014)",
+     "base": "C10/V5 rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "Stage 1",
+       "pcts": [
+        50.0
+       ],
+       "hourly": 14.73,
+       "weekly": 559.55,
+       "detail": "50% of the C10/V5 rate"
+      },
+      {
+       "stage": "Stage 2",
+       "pcts": [
+        60.0
+       ],
+       "hourly": 17.67,
+       "weekly": 671.46,
+       "detail": "60% of the C10/V5 rate"
+      },
+      {
+       "stage": "Stage 3",
+       "pcts": [
+        75.0
+       ],
+       "hourly": 22.09,
+       "weekly": 839.33,
+       "detail": "75% of the C10/V5 rate"
+      },
+      {
+       "stage": "Stage 4",
+       "pcts": [
+        88.0
+       ],
+       "hourly": 25.92,
+       "weekly": 984.81,
+       "detail": "88% of the C10/V5 rate"
+      }
+     ]
+    },
+    {
+     "title": "Apprentices: has completed Year 12 (started on or after 1 January 2014)",
+     "base": "C10/V5 rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "Stage 1",
+       "pcts": [
+        55.0
+       ],
+       "hourly": 16.2,
+       "weekly": 615.51,
+       "detail": "55% of the C10/V5 rate"
+      },
+      {
+       "stage": "Stage 2",
+       "pcts": [
+        65.0
+       ],
+       "hourly": 19.14,
+       "weekly": 727.42,
+       "detail": "65% of the C10/V5 rate"
+      },
+      {
+       "stage": "Stage 3",
+       "pcts": [
+        75.0
+       ],
+       "hourly": 22.09,
+       "weekly": 839.33,
+       "detail": "75% of the C10/V5 rate"
+      },
+      {
+       "stage": "Stage 4",
+       "pcts": [],
+       "hourly": 27.08,
+       "weekly": 1029.1,
+       "detail": "C12/V3 rate"
+      }
+     ]
+    },
+    {
+     "title": "Adult apprentices (started on or after 1 January 2014)",
+     "base": "C10/V5 rate",
+     "columns": [],
+     "rows": [
+      {
+       "stage": "Stage 1",
+       "pcts": [
+        80.0
+       ],
+       "hourly": 23.56,
+       "weekly": 895.28,
+       "detail": "80% of the C10/V5 rate"
+      },
+      {
+       "stage": "Stage 2",
+       "pcts": [],
+       "hourly": 25.74,
+       "weekly": 978.1,
+       "detail": "C14/V1 rate"
+      },
+      {
+       "stage": "Stage 3",
+       "pcts": [],
+       "hourly": 26.44,
+       "weekly": 1004.9,
+       "detail": "C13/V2 rate"
+      },
+      {
+       "stage": "Stage 4",
+       "pcts": [],
+       "hourly": 27.08,
+       "weekly": 1029.1,
+       "detail": "C12/V3 rate"
+      }
+     ],
+     "adult": true
+    }
+   ],
+   "std_def": "",
+   "adult_app": null,
    "source": "https://awards.fairwork.gov.au/MA000010.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000020",
@@ -4447,8 +4622,14 @@
      ]
     }
    ],
+   "std_def": "Level 3 (CW/ECW 3)",
+   "adult_app": {
+    "clause": "19.8",
+    "first_pct": null,
+    "first_base": ""
+   },
    "source": "https://awards.fairwork.gov.au/MA000020.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000025",
@@ -4588,8 +4769,14 @@
      ]
     }
    ],
+   "std_def": "Electrical worker grade 5",
+   "adult_app": {
+    "clause": "16.4",
+    "first_pct": 80,
+    "first_base": "Electrical Worker Grade 5"
+   },
    "source": "https://awards.fairwork.gov.au/MA000025.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000038",
@@ -4841,8 +5028,10 @@
     }
    ],
    "apprentices": [],
+   "std_def": "Transport worker grade 3",
+   "adult_app": null,
    "source": "https://awards.fairwork.gov.au/MA000038.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000084",
@@ -4985,8 +5174,10 @@
     }
    ],
    "apprentices": [],
+   "std_def": "Storeworker grade 4",
+   "adult_app": null,
    "source": "https://awards.fairwork.gov.au/MA000084.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000005",
@@ -5312,8 +5503,14 @@
      ]
     }
    ],
+   "std_def": "hair and beauty employee level 3",
+   "adult_app": {
+    "clause": "18.4",
+    "first_pct": 80,
+    "first_base": "standard rate"
+   },
    "source": "https://awards.fairwork.gov.au/MA000005.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   },
   {
    "code": "MA000058",
@@ -5515,8 +5712,14 @@
      ]
     }
    ],
+   "std_def": "Level 4 classification (Cook (tradesperson) grade 3)",
+   "adult_app": {
+    "clause": "18.5",
+    "first_pct": 80,
+    "first_base": "standard rate"
+   },
    "source": "https://awards.fairwork.gov.au/MA000058.html",
-   "fetched": "2026-11-29"
+   "fetched": "2026-12-22"
   }
  ]
 }

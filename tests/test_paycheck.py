@@ -230,6 +230,71 @@ def test_apprentice_pages():
 
 
 
+def test_standard_rate_and_adult_rule_parse():
+    from awardparse import adult_apprentice_rule, standard_rate_def
+    defs = ("<p><b>standard hourly rate</b> means the minimum hourly rate for a Retail Employee Level 4 in Table 4.</p>"
+            "<p><b>standard weekly rate</b> means the minimum weekly rate for a Retail Employee Level 4 in <a>Table 4</a>\u2014Minimum rates.</p>")
+    assert standard_rate_def(defs) == "Retail Employee Level 4"
+    assert standard_rate_def("<p>standard rate means either the weekly or hourly minimum rate as stated for a Level 3 (CW/ECW 3) employee in clause 19.1.</p>") == "Level 3 (CW/ECW 3)"
+    assert standard_rate_def("<p>nothing here</p>") == ""
+    rule = ("<h3>17.4 Adult apprentices</h3><p>(a) An employer must pay an adult apprentice who commenced on or after 1 January 2014 and is in the first year of their "
+            "apprenticeship at not less than whichever of the following is the greater:</p><p>(i) 80% of the standard weekly rate; or</p><p>(ii) the rate in Table 7.</p>"
+            "<p>(b) An employer must pay an adult apprentice who is in the second or a subsequent year of the apprenticeship at not less than the greater of:</p>"
+            "<p>(i) the lowest rate in Table 4; or</p>")
+    assert adult_apprentice_rule(rule) == {"clause": "17.4", "first_pct": 80, "first_base": "standard weekly rate"}
+    assert adult_apprentice_rule(rule.replace("the lowest rate in Table 4", "90% of it")) is None  # different rule: no guessing
+
+
+def test_stage_dollar_table():
+    from awardparse import apprentice_tables
+    html = _tbl("The minimum rates for apprentices who commenced an apprenticeship on and from 1 January, 2014 are as set out below:",
+                [["", "Column 1", "Column 2", "Column 3"], ["Stage", "Has not completed Year 12", "Has completed Year 12", "Adult apprentice"],
+                 ["", "% of C10/ V5", "Min weekly rate", "Hourly rate", "% of C10/V5", "Min weekly rate", "Hourly rate", "% of C10/ V5", "Min weekly rate", "Hourly rate"],
+                 ["1", "50", "559.55", "14.73", "55%", "615.51", "16.20", "80%", "895.28", "23.56"],
+                 ["4", "88", "984.81", "25.92", "C12/V3", "1029.10", "27.08", "C12/V3", "1029.10", "27.08"]])
+    t = apprentice_tables(html)
+    assert len(t) == 3 and [bool(x.get("adult")) for x in t] == [False, False, True]
+    assert t[0]["base"] == "C10/V5 rate" and t[0]["rows"][1]["hourly"] == 25.92
+    assert t[1]["rows"][1]["pcts"] == [] and t[1]["rows"][1]["detail"] == "C12/V3 rate" and t[1]["rows"][1]["weekly"] == 1029.10
+
+
+def test_adult_apprentices():
+    import awards
+    tables = [{"rows": [{"name": "Level 1", "weekly": 900.0}, {"name": "Level 4", "weekly": 1000.0}]}, {"rows": [{"name": "Level 4", "weekly": 1100.0}]}]
+    app = {"title": "Trade", "base": "standard rate", "columns": ["Not completed Year 12", "Completed Year 12"],
+           "rows": [{"stage": st, "pcts": p, "hourly": None, "weekly": None, "detail": ""} for st, p in
+                    (("1st year", [50.0, 55.0]), ("2nd year", [60.0, 65.0]), ("3rd year", [95.0, 95.0]))]}
+    a = {"slug": "x", "tables": tables, "apprentices": [app], "std_def": "Level 4", "adult_app": {"clause": "1.1", "first_pct": 80, "first_base": "standard rate"}}
+    assert awards.apprentice_base(a, "standard rate") == 1000.0  # main table, not the later one
+    assert [r[1] for r in awards.adult_apprentices(a)[0]["rows"]] == [800.0, 900.0, 950.0]
+    assert awards.adult_apprentices({**a, "std_def": ""}) == []
+    # an older table replaced by one for later starters is dropped
+    newer = {**app, "title": "Trade (started on or after 1 January 2015)"}
+    assert awards.current_apprentices({**a, "apprentices": [app, newer]}) == [newer]
+    data = {d["slug"]: d for d in json.loads((HERE / "awards.json").read_text())["awards"]}
+    for slug in ("retail", "hospitality", "restaurant", "aged-care", "childcare", "health-professionals", "manufacturing", "construction", "electrical", "hair-beauty", "clubs"):
+        d = data[slug]
+        low = min(r["weekly"] for r in d["tables"][0]["rows"])
+        groups = awards.adult_apprentices(d)
+        assert groups, slug
+        for g in groups:
+            assert all(w >= low for _, w, _ in g["rows"][2:]) and all(x[2] <= y[2] for x, y in zip(g["rows"], g["rows"][1:])), slug
+        # every apprentice row has dollars, and adults never get less than the normal rate
+        for t in awards.current_apprentices(d):
+            assert all(awards.apprentice_rate(d, t, r) for r in t["rows"]), (slug, t["title"])
+        assert any(lab.startswith("Adult apprentice (21+") for lab, _ in awards.payslip_apprentices(d)), slug
+    # the definition agrees with the standard rate worked back from printed dollars
+    for slug in ("hospitality", "restaurant", "hair-beauty"):
+        assert awards._std_rate(data[slug]) == awards._main_table_base(data[slug], data[slug]["std_def"])
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        base = Path(d) / "pay" / "pay-rates"
+        assert 'id="adult-apprentice"' in (base / "retail.html").read_text()
+        assert "industry allowances on top" in (base / "construction.html").read_text()
+        hub = (base / "apprentice.html").read_text()
+        assert 'id="adult"' in hub and "manufacturing.html#apprentice" in hub and "don't show yet" not in hub
+
+
 def test_penalty_multipliers():
     import awards
     data = {a["slug"]: a for a in json.loads((HERE / "awards.json").read_text())["awards"]}
@@ -900,7 +965,7 @@ def test_payslip_apprentices_and_saturday_overtime():
     assert std and all(abs(awards._app_weekly(std, r["pcts"][0]) - r["weekly"]) < 0.005
                        for t in data["hospitality"]["apprentices"] for r in t["rows"] if r.get("weekly") and len(r["pcts"]) == 1)
     assert awards._std_rate(data["retail"]) is None  # retail prints no dollars: no guessing
-    assert awards.payslip_apprentices(data["retail"]) == [] and awards.payslip_apprentices(data["aged-care"]) == []
+    assert awards.payslip_apprentices({**data["retail"], "std_def": ""}) == []  # nor without the definition
     # electrical: % of the Electrical worker grade 5 weekly rate, half-up to the cent, / 38
     g5 = next(r["weekly"] for r in data["electrical"]["tables"][0]["rows"] if r["name"].endswith("grade 5"))
     el = dict(awards.payslip_apprentices(data["electrical"]))
@@ -924,7 +989,7 @@ def test_payslip_apprentices_and_saturday_overtime():
         html = (Path(d) / "pay" / "tools" / "payslip-checker.html").read_text()
     assert 'id="r_otsat"' in html and 'id="app"' in html
     assert "Saturday overtime for Hospitality, Restaurants and cafes;" in html
-    assert "apprentice rates for Hospitality, Restaurants and cafes, Childcare" in html
+    assert "apprentice rates for Retail, Hospitality, Restaurants and cafes, Aged care, Childcare" in html
 
 
 def test_payslip_saturday_overtime_js():
