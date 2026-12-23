@@ -131,6 +131,7 @@
      ]
     ]
    ],
+   "clause_pen": {},
    "juniors": [
     {
      "caption": "Junior rates (retail employee levels 1, 2 and 3 only)",
@@ -543,6 +544,7 @@
      ]
     ]
    ],
+   "clause_pen": {},
    "juniors": [
     {
      "caption": "Junior employees (other than junior office employees)",
@@ -926,6 +928,7 @@
      ]
     ]
    ],
+   "clause_pen": {},
    "juniors": [
     {
      "caption": "Junior rates",
@@ -1194,6 +1197,7 @@
      ]
     ]
    ],
+   "clause_pen": {},
    "juniors": [
     {
      "caption": "Junior rates",
@@ -1497,6 +1501,7 @@
      ]
     ]
    ],
+   "clause_pen": {},
    "juniors": [
     {
      "caption": "Junior rates",
@@ -1663,6 +1668,7 @@
      ]
     ]
    ],
+   "clause_pen": {},
    "juniors": [
     {
      "caption": "Junior rates (employees of shopping trolley collection contractors)",
@@ -1860,6 +1866,65 @@
     }
    ],
    "penalties": [],
+   "clause_pen": {
+    "all": {
+     "sat": {
+      "perm": 150.0,
+      "casual": 175.0
+     },
+     "sun": {
+      "perm": 175.0,
+      "casual": 200.0
+     },
+     "ph": {
+      "perm": 250.0,
+      "casual": 275.0
+     },
+     "ot1": {
+      "perm": 150.0,
+      "casual": 187.5,
+      "hrs": 2
+     },
+     "ot2": {
+      "perm": 200.0,
+      "casual": 250.0
+     },
+     "otsat": {
+      "perm": 200.0,
+      "casual": null,
+      "pt": null
+     },
+     "otsun": {
+      "perm": 200.0,
+      "casual": 250.0
+     },
+     "otph": {
+      "perm": 250.0,
+      "casual": 312.5
+     },
+     "bands": [
+      {
+       "lab": "Shift starting 10am to before 1pm (whole shift)",
+       "perm": 110.0,
+       "add": 0.0,
+       "casual": null
+      },
+      {
+       "lab": "Shift starting 1pm to before 4pm (whole shift)",
+       "perm": 112.5,
+       "add": 0.0,
+       "casual": null
+      },
+      {
+       "lab": "Shift starting 4pm to before 4am (whole shift)",
+       "perm": 115.0,
+       "add": 0.0,
+       "casual": null
+      }
+     ]
+    },
+    "streams": {}
+   },
    "juniors": [],
    "apprentices": [
     {
@@ -2549,6 +2614,67 @@
     }
    ],
    "penalties": [],
+   "clause_pen": {
+    "all": {
+     "sat": {
+      "perm": 150.0,
+      "casual": 175.0
+     },
+     "sun": {
+      "perm": 200.0,
+      "casual": 225.0
+     },
+     "ph": {
+      "perm": 250.0,
+      "casual": 275.0
+     },
+     "bands": [
+      {
+       "lab": "Afternoon shift, Mon-Fri, ends after 8pm, by midnight (whole shift)",
+       "perm": 112.5,
+       "add": 0.0,
+       "casual": 137.5
+      },
+      {
+       "lab": "Night shift, Mon-Fri, ends after midnight or starts before 6am (whole shift)",
+       "perm": 115.0,
+       "add": 0.0,
+       "casual": 140.0
+      }
+     ],
+     "otsun": {
+      "perm": 200.0,
+      "casual": null
+     },
+     "otph": {
+      "perm": 250.0,
+      "casual": null
+     },
+     "ot1": {
+      "perm": 150.0,
+      "casual": null,
+      "hrs": 2
+     },
+     "ot2": {
+      "perm": 200.0,
+      "casual": null
+     }
+    },
+    "streams": {
+     "sacs": {
+      "ot1": {
+       "perm": 150.0,
+       "casual": null,
+       "hrs": 3,
+       "alt": "2 if part time or in disability services"
+      },
+      "ot2": {
+       "perm": 200.0,
+       "casual": null
+      }
+     }
+    }
+   },
    "juniors": [],
    "apprentices": [],
    "std_def": "",
@@ -2660,6 +2786,66 @@
     }
    ],
    "penalties": [],
+   "clause_pen": {
+    "all": {
+     "sat": {
+      "perm": 150.0,
+      "casual": null
+     },
+     "sun": {
+      "perm": 200.0,
+      "casual": null
+     },
+     "otsun": {
+      "perm": 200.0,
+      "casual": null
+     },
+     "ph": {
+      "perm": 250.0,
+      "casual": null
+     },
+     "otph": {
+      "perm": 250.0,
+      "casual": null
+     },
+     "ot1": {
+      "perm": 150.0,
+      "casual": 175.0,
+      "hrs": 2
+     },
+     "ot2": {
+      "perm": 200.0,
+      "casual": 225.0
+     },
+     "bands": [
+      {
+       "lab": "Shiftworker, early morning (starts 5am to before 6am)",
+       "perm": 110.0,
+       "add": 0.0,
+       "casual": null
+      },
+      {
+       "lab": "Shiftworker, afternoon (ends after 6.30pm, by midnight)",
+       "perm": 115.0,
+       "add": 0.0,
+       "casual": null
+      },
+      {
+       "lab": "Shiftworker, night, rotating",
+       "perm": 117.5,
+       "add": 0.0,
+       "casual": null
+      },
+      {
+       "lab": "Shiftworker, night, non-rotating",
+       "perm": 130.0,
+       "add": 0.0,
+       "casual": null
+      }
+     ]
+    },
+    "streams": {}
+   },
    "juniors": [
     {
      "caption": "Junior employees employed as Children’s Services Employee Level 1— Introductory Educator or Children’s Services Employee Level 2—Educator",
@@ -3252,6 +3438,62 @@
     }
    ],
    "penalties": [],
+   "clause_pen": {
+    "all": {
+     "sat": {
+      "perm": 150.0,
+      "casual": 187.5
+     },
+     "sun": {
+      "perm": 175.0,
+      "casual": 218.75
+     },
+     "ph": {
+      "perm": 200.0,
+      "casual": 250.0
+     },
+     "bands": [
+      {
+       "lab": "Afternoon shift, Mon-Fri, starts from noon, ends after 6pm (whole shift)",
+       "perm": 112.5,
+       "add": 0.0,
+       "casual": 137.5
+      },
+      {
+       "lab": "Night shift, Mon-Fri, starts from 6pm, ends before 7.30am (whole shift)",
+       "perm": 115.0,
+       "add": 0.0,
+       "casual": 140.0
+      }
+     ],
+     "ot1": {
+      "perm": 150.0,
+      "casual": 187.5,
+      "hrs": 2
+     },
+     "ot2": {
+      "perm": 200.0,
+      "casual": 250.0
+     },
+     "otsun": {
+      "perm": 200.0,
+      "casual": 250.0
+     },
+     "otph": {
+      "perm": 250.0,
+      "casual": 312.5
+     }
+    },
+    "streams": {
+     "rn45": {
+      "ot1": null,
+      "ot2": null,
+      "otsun": null,
+      "otph": null,
+      "bands": null
+     }
+    }
+   },
    "juniors": [],
    "apprentices": [],
    "std_def": "Registered nurse—other than aged care employee—level 1 Pay point 1",
@@ -3431,6 +3673,48 @@
     }
    ],
    "penalties": [],
+   "clause_pen": {
+    "all": {
+     "sat": {
+      "perm": 150.0,
+      "casual": 175.0
+     },
+     "sun": {
+      "perm": 150.0,
+      "casual": 175.0
+     },
+     "ph": {
+      "perm": 250.0,
+      "casual": 275.0
+     },
+     "ot1": {
+      "perm": 150.0,
+      "casual": 187.5,
+      "hrs": 2
+     },
+     "ot2": {
+      "perm": 200.0,
+      "casual": 250.0
+     },
+     "otsun": {
+      "perm": 200.0,
+      "casual": 250.0
+     },
+     "otph": {
+      "perm": 250.0,
+      "casual": 312.5
+     },
+     "bands": [
+      {
+       "lab": "Shiftworker, Mon-Fri, ends 6pm to 8am or starts 6pm to 6am (whole shift)",
+       "perm": 115.0,
+       "add": 0.0,
+       "casual": 140.0
+      }
+     ]
+    },
+    "streams": {}
+   },
    "juniors": [
     {
      "caption": "Juniors in Support Services",
@@ -3731,6 +4015,7 @@
      ]
     ]
    ],
+   "clause_pen": {},
    "juniors": [],
    "apprentices": [],
    "std_def": "Security Officer Level 3",
@@ -3788,6 +4073,7 @@
     }
    ],
    "penalties": [],
+   "clause_pen": {},
    "juniors": [
     {
      "caption": "Junior rates",
@@ -4210,6 +4496,7 @@
      ]
     ]
    ],
+   "clause_pen": {},
    "juniors": [
     {
      "caption": "Junior engaged on the operations set out in clause 25.4",
@@ -4485,6 +4772,7 @@
     }
    ],
    "penalties": [],
+   "clause_pen": {},
    "juniors": [],
    "apprentices": [
     {
@@ -4716,6 +5004,7 @@
     }
    ],
    "penalties": [],
+   "clause_pen": {},
    "juniors": [],
    "apprentices": [
     {
@@ -4998,6 +5287,7 @@
      ]
     ]
    ],
+   "clause_pen": {},
    "juniors": [
     {
      "caption": "Junior employees",
@@ -5132,6 +5422,60 @@
     }
    ],
    "penalties": [],
+   "clause_pen": {
+    "all": {
+     "sat": {
+      "perm": 150.0,
+      "casual": 175.0
+     },
+     "sun": {
+      "perm": 200.0,
+      "casual": 225.0
+     },
+     "ph": {
+      "perm": 250.0,
+      "casual": 275.0
+     },
+     "ot1": {
+      "perm": 150.0,
+      "casual": 175.0,
+      "hrs": 2
+     },
+     "ot2": {
+      "perm": 200.0,
+      "casual": 225.0
+     },
+     "otsun": {
+      "perm": 200.0,
+      "casual": null
+     },
+     "otph": {
+      "perm": 250.0,
+      "casual": null
+     },
+     "bands": [
+      {
+       "lab": "Shiftworker, starts 2am to 7am (whole shift)",
+       "perm": 112.5,
+       "add": 0.0,
+       "casual": 137.5
+      },
+      {
+       "lab": "Shiftworker, ends after 6pm, by midnight (whole shift)",
+       "perm": 115.0,
+       "add": 0.0,
+       "casual": 140.0
+      },
+      {
+       "lab": "Shiftworker, ends after midnight, by 8.30am (whole shift)",
+       "perm": 130.0,
+       "add": 0.0,
+       "casual": 155.0
+      }
+     ]
+    },
+    "streams": {}
+   },
    "juniors": [
     {
      "caption": "Junior rates",
@@ -5300,6 +5644,7 @@
      ]
     ]
    ],
+   "clause_pen": {},
    "juniors": [
     {
      "caption": "Junior rates",
@@ -5632,6 +5977,63 @@
     }
    ],
    "penalties": [],
+   "clause_pen": {
+    "all": {
+     "sat": {
+      "perm": 150.0,
+      "casual": 150.0
+     },
+     "sun": {
+      "perm": 175.0,
+      "casual": 175.0
+     },
+     "ph": {
+      "perm": 250.0,
+      "casual": 250.0
+     },
+     "bands": [
+      {
+       "lab": "Mon-Fri 7pm to midnight",
+       "perm": 100.0,
+       "add": 2.95,
+       "casual": 125.0
+      },
+      {
+       "lab": "Mon-Fri midnight to 7am",
+       "perm": 100.0,
+       "add": 4.42,
+       "casual": 125.0
+      }
+     ],
+     "ot1": {
+      "perm": 150.0,
+      "casual": null,
+      "hrs": 2
+     },
+     "ot2": {
+      "perm": 200.0,
+      "casual": null
+     },
+     "otsat": {
+      "perm": 175.0,
+      "casual": null,
+      "hrs": 2
+     },
+     "otsat2": {
+      "perm": 200.0,
+      "casual": null
+     },
+     "otsun": {
+      "perm": 200.0,
+      "casual": null
+     },
+     "otph": {
+      "perm": 250.0,
+      "casual": null
+     }
+    },
+    "streams": {}
+   },
    "juniors": [
     {
      "caption": "Junior employees",
