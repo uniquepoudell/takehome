@@ -565,8 +565,8 @@
         setRow("b" + i, lab, b ? pick(b) : "", b ? b.add : 0, !!b || !bands.length && i === 0);
       });
       var o1 = pen.ot1, o2 = pen.ot2, oh = o1 ? o1.hrs : 0, alt = o1 && o1.alt ? "; " + o1.alt : "";
-      setRow("ot1", o1 ? "Overtime (first " + oh + " hrs a day" + alt + ")" : "Overtime (first hours)", pick(o1));
-      setRow("ot2", o1 ? "Overtime (after " + oh + " hrs" + alt + ")" : "Overtime (after that)", pick(o2));
+      setRow("ot1", o1 && !oh ? "Overtime (Mon to Sat)" : o1 ? "Overtime (first " + oh + " hrs a day" + alt + ")" : "Overtime (first hours)", pick(o1));
+      setRow("ot2", o1 ? "Overtime (after " + oh + " hrs" + alt + ")" : "Overtime (after that)", pick(o2), 0, !(o1 && !oh));  // one overtime rate (Horticulture): hide the second row
       var s1 = pen.otsat, s2 = pen.otsat2;
       setRow("otsat", s1 ? (s1.hrs ? "Saturday overtime (first " + s1.hrs + " hrs)" : pen.otsun && pen.otsun.perm === s1.perm && s1.pt !== null ? "Saturday overtime (all weekend overtime " + s1.perm + "%)" : "Saturday overtime") : null, pick(s1), 0, !!s1);
       setRow("otsat2", s1 && s1.hrs ? "Saturday overtime (after " + s1.hrs + " hrs)" : null, pick(s2), 0, !!s2);
@@ -576,6 +576,7 @@
       if (src && a.source) {
         var got = ["sat", "sun", "ph", "ot1", "otsun"].filter(function (k) { return pen[k]; }).length + bands.length;
         src.innerHTML = 'Rates from the <a href="' + a.source + '">' + esc(a.name) + "</a> (checked " + a.fetched + "). " +
+          (a.allow ? "The base rate includes the industry allowance everyone under this award gets (and the tool allowance for electrical workers from grade 5). " : "") +
           (got ? "Penalty and overtime rates were read from the award; for blank ones, check the award and type them in." + (a.note ? " " + esc(a.note) : "") : "Penalty and overtime rates for this award aren't in a simple table, so type them in from your award.");
       }
     }

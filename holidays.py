@@ -47,8 +47,9 @@ def ph_awards() -> list[dict]:
     for a in awards.payslip_data(json.loads(p.read_text(encoding="utf-8"))["awards"]):
         ph = a["pen"].get("ph")
         if ph and a["levels"]:
+            low = min(a["levels"], key=lambda x: x[1]) if a["slug"] == "construction" else a["levels"][0]  # listed highest first
             res.append({"slug": a["slug"], "short": a["short"], "name": a["name"], "source": a["source"],
-                        "level": a["levels"][0][0], "base": a["levels"][0][1], "perm": ph["perm"], "casual": ph["casual"]})
+                        "level": low[0], "base": low[1], "perm": ph["perm"], "casual": ph["casual"]})
     return res
 
 
