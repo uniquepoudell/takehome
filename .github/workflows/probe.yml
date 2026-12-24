@@ -1,0 +1,20 @@
+name: Temporary award probe
+on: {push: {branches: [claude/award-probe-1224]}}
+permissions: {contents: read}
+jobs:
+  probe:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          cp awards.json before.json
+          python3 scripts/fetch_awards.py raw MA000020 MA000025 MA000028
+          python3 - <<'P'
+          import json, awardparse as p, os
+          b = {a["slug"]: a for a in json.load(open("before.json"))["awards"]}
+          for c, s in (("MA000020", "construction"), ("MA000025", "electrical"), ("MA000028", "horticulture")):
+              f = f"raw/{c}.html"
+              if not os.path.exists(f): print("PROBE", s, "missing"); continue
+              h = open(f).read()
+              print("PROBE", s, "clauses same:", p.clause_penalties(s, h) == b[s]["clause_pen"], "allowances same:", p.ordinary_allowances(s, h) == b[s]["ord_allow"], "rates same:", p.rate_tables(h) == b[s]["tables"])
+          P

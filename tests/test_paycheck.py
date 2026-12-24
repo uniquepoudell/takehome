@@ -1281,6 +1281,50 @@ def test_payslip_all_levels():
         assert 'id="r_b3"' in (base / "tools" / "payslip-checker.html").read_text()
 
 
+def test_industry_allowance_awards():
+    """Electrical, construction and horticulture: clause rates, and dollars on the "ordinary hourly rate" that
+    includes the allowances everyone gets. Figures as printed in the awards' schedules (rates from 1 July 2026)."""
+    import awards
+    from awardparse import clause_penalties, ordinary_allowances
+    html = ("<p>(a) Industry allowance</p><p>An all-purpose allowance of $41.41 per week will be paid</p><p>a tool allowance of $22.31 per week must be paid for all-purposes "
+            "of the award to: (i) Electrical workers at grade 5 and beyond;</p>")
+    assert [x["weekly"] for x in ordinary_allowances("electrical", html)] == [41.41, 22.31]
+    assert ordinary_allowances("electrical", html.replace("all-purposes", "some purposes")) == [] and ordinary_allowances("retail", html) == []
+    ot = ("<p>For all work done outside ordinary hours by a full-time or part-time employee, except on Sundays and public holidays, the rates of pay will be 150% of the ordinary hourly rate for the first 2 hours and 200% of it</p>"
+          "<p>For all work done outside ordinary hours by a casual employee, except on Sundays and public holidays, the rates of pay will be 187.5% of the ordinary hourly rate for the first 2 hours and 250% of it</p>")
+    assert clause_penalties("electrical", ot)["all"] == {"ot1": {"perm": 150.0, "casual": 187.5, "hrs": 2}, "ot2": {"perm": 200.0, "casual": 250.0}}
+    data = {a["slug"]: a for a in json.loads((HERE / "awards.json").read_text())["awards"]}
+    el = data["electrical"]
+    ords = [awards.ordinary_rates(el, r)[0][1] for r in el["tables"][0]["rows"]]
+    assert ords == [27.53, 27.75, 28.64, 29.53, 31.13, 32.05, 33.81, 35.44, 36.14, 38.91], ords  # Schedule B.2.1
+    pen = awards.penalty_multipliers(el)
+    one = awards.pen_table_html(pen, ords[0])
+    for v in ("68.83", "41.30", "55.06", "86.03", "31.66", "35.79", "38.54", "51.62", "42.67"):  # B.2 and B.3, grade 1
+        assert f"${v}<" in one, v
+    co = data["construction"]
+    top = awards.ordinary_rates(co, co["tables"][0]["rows"][-1])
+    assert [x[1] for x in top] == [28.44, 28.08]  # (1013.50 + 67.15 or 53.72) / 38
+    pc = awards.penalty_multipliers(co)
+    assert pc["otsat"] == {"perm": 150.0, "casual": 175.0, "hrs": 2} and pc["ph"] == {"perm": 250.0, "casual": 275.0} and pc["bands"][0]["casual"] is None
+    ho = awards.penalty_multipliers(data["horticulture"])
+    assert ho["sat"] == {"perm": None, "casual": 125.0} and "ot2" not in ho
+    tab = awards.pen_table_html(ho, 25.74)
+    for v in ("38.61", "51.48", "29.60", "32.18", "57.92", "45.05"):  # Schedule B.2 and B.3, level 1
+        assert f"${v}<" in tab, v
+    assert "Overtime, Monday to Saturday" in tab and "None" not in tab and "check award" not in tab.split("Casual, any day")[1].split("</tr>")[0]
+    pay = {a["slug"]: a for a in awards.payslip_data(list(data.values()))}
+    assert len(pay["construction"]["levels"]) == 24 and pay["electrical"]["levels"][0][1] == 27.53 and not pay["horticulture"]["allow"]
+    holi = {a["slug"]: a for a in __import__("holidays").ph_awards()}
+    assert holi["construction"]["base"] == 28.08 and holi["electrical"]["base"] == 27.53
+    page = lambda path, title, desc, body, up: body
+    award = awards.award_page(co, page, lambda: "", lambda up: "")[1]
+    assert 'id="ordinary"' in award and "$67.15 a week" in award and "ordinary hourly rate (minimum plus" in award
+    assert 'id="ordinary"' not in awards.award_page(data["horticulture"], page, lambda: "", lambda up: "")[1]
+    lv = awards.level_rows(el)
+    html = awards.level_page(el, *lv[4], lv, page, lambda: "", lambda up: "")
+    assert "industry allowance and tool allowance" in html and "$31.13" in html and "$46.70<" in html
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

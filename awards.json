@@ -132,6 +132,7 @@
     ]
    ],
    "clause_pen": {},
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior rates (retail employee levels 1, 2 and 3 only)",
@@ -545,6 +546,7 @@
     ]
    ],
    "clause_pen": {},
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior employees (other than junior office employees)",
@@ -929,6 +931,7 @@
     ]
    ],
    "clause_pen": {},
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior rates",
@@ -1198,6 +1201,7 @@
     ]
    ],
    "clause_pen": {},
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior rates",
@@ -1502,6 +1506,7 @@
     ]
    ],
    "clause_pen": {},
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior rates",
@@ -1669,6 +1674,7 @@
     ]
    ],
    "clause_pen": {},
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior rates (employees of shopping trolley collection contractors)",
@@ -1925,6 +1931,7 @@
     },
     "streams": {}
    },
+   "ord_allow": [],
    "juniors": [],
    "apprentices": [
     {
@@ -2675,6 +2682,7 @@
      }
     }
    },
+   "ord_allow": [],
    "juniors": [],
    "apprentices": [],
    "std_def": "",
@@ -2846,6 +2854,7 @@
     },
     "streams": {}
    },
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior employees employed as Children’s Services Employee Level 1— Introductory Educator or Children’s Services Employee Level 2—Educator",
@@ -3494,6 +3503,7 @@
      }
     }
    },
+   "ord_allow": [],
    "juniors": [],
    "apprentices": [],
    "std_def": "Registered nurse—other than aged care employee—level 1 Pay point 1",
@@ -3715,6 +3725,7 @@
     },
     "streams": {}
    },
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Juniors in Support Services",
@@ -4016,6 +4027,7 @@
     ]
    ],
    "clause_pen": {},
+   "ord_allow": [],
    "juniors": [],
    "apprentices": [],
    "std_def": "Security Officer Level 3",
@@ -4073,7 +4085,50 @@
     }
    ],
    "penalties": [],
-   "clause_pen": {},
+   "clause_pen": {
+    "all": {
+     "ot1": {
+      "perm": 150.0,
+      "casual": 175.0
+     },
+     "otsun": {
+      "perm": 200.0,
+      "casual": 175.0
+     },
+     "ph": {
+      "perm": 200.0,
+      "casual": 225.0
+     },
+     "otph": {
+      "perm": 200.0,
+      "casual": 225.0
+     },
+     "sat": {
+      "perm": null,
+      "casual": 125.0
+     },
+     "sun": {
+      "perm": null,
+      "casual": 125.0
+     },
+     "bands": [
+      {
+       "lab": "Shiftworker, Mon-Fri, ends after 6pm, by 8am",
+       "perm": 115.0,
+       "add": 0.0,
+       "casual": null
+      },
+      {
+       "lab": "Casual, any day, 8.31pm to 4.59am",
+       "perm": null,
+       "add": 0.0,
+       "casual": 140.0
+      }
+     ]
+    },
+    "streams": {}
+   },
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior rates",
@@ -4497,6 +4552,7 @@
     ]
    ],
    "clause_pen": {},
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior engaged on the operations set out in clause 25.4",
@@ -4772,7 +4828,83 @@
     }
    ],
    "penalties": [],
-   "clause_pen": {},
+   "clause_pen": {
+    "all": {
+     "ot1": {
+      "perm": 150.0,
+      "casual": 175.0,
+      "hrs": 2
+     },
+     "ot2": {
+      "perm": 200.0,
+      "casual": 225.0
+     },
+     "otsat": {
+      "perm": 150.0,
+      "casual": 175.0,
+      "hrs": 2
+     },
+     "otsat2": {
+      "perm": 200.0,
+      "casual": 225.0
+     },
+     "sun": {
+      "perm": 200.0,
+      "casual": 225.0
+     },
+     "otsun": {
+      "perm": 200.0,
+      "casual": 225.0
+     },
+     "ph": {
+      "perm": 250.0,
+      "casual": 275.0
+     },
+     "otph": {
+      "perm": 250.0,
+      "casual": 275.0
+     },
+     "bands": [
+      {
+       "lab": "Building or engineering, 5 shifts Mon-Fri: afternoon, night or early (starts 1pm to 4.29am)",
+       "perm": 150.0,
+       "add": 0.0,
+       "casual": null
+      },
+      {
+       "lab": "Building or engineering, 5 shifts Mon-Fri: morning or early afternoon (starts 4.30am to 5.59am or 11am to 12.59pm)",
+       "perm": 125.0,
+       "add": 0.0,
+       "casual": null
+      },
+      {
+       "lab": "Civil construction: afternoon or night shift",
+       "perm": 115.0,
+       "add": 0.0,
+       "casual": null
+      },
+      {
+       "lab": "Civil construction: permanent night shift",
+       "perm": 130.0,
+       "add": 0.0,
+       "casual": null
+      }
+     ]
+    },
+    "streams": {}
+   },
+   "ord_allow": [
+    {
+     "lab": "general building, civil or engineering",
+     "weekly": 67.15,
+     "from": 1
+    },
+    {
+     "lab": "residential building",
+     "weekly": 53.72,
+     "from": 1
+    }
+   ],
    "juniors": [],
    "apprentices": [
     {
@@ -5004,7 +5136,78 @@
     }
    ],
    "penalties": [],
-   "clause_pen": {},
+   "clause_pen": {
+    "all": {
+     "ot1": {
+      "perm": 150.0,
+      "casual": 187.5,
+      "hrs": 2
+     },
+     "ot2": {
+      "perm": 200.0,
+      "casual": 250.0
+     },
+     "sun": {
+      "perm": 200.0,
+      "casual": 250.0
+     },
+     "otsun": {
+      "perm": 200.0,
+      "casual": 250.0
+     },
+     "ph": {
+      "perm": 250.0,
+      "casual": 312.5
+     },
+     "otph": {
+      "perm": 250.0,
+      "casual": 312.5
+     },
+     "sat": {
+      "perm": 150.0,
+      "casual": 187.5
+     },
+     "bands": [
+      {
+       "lab": "Afternoon or night shift (ends after 6pm, by 8am)",
+       "perm": 115.0,
+       "add": 0.0,
+       "casual": 140.0
+      },
+      {
+       "lab": "Permanent night shift",
+       "perm": 130.0,
+       "add": 0.0,
+       "casual": 155.0
+      },
+      {
+       "lab": "Afternoon or night shift, fewer than 5 in a row, first 2 hours",
+       "perm": 150.0,
+       "add": 0.0,
+       "casual": 187.5
+      },
+      {
+       "lab": "Afternoon or night shift, fewer than 5 in a row, after 2 hours",
+       "perm": 200.0,
+       "add": 0.0,
+       "casual": 250.0
+      }
+     ]
+    },
+    "streams": {}
+   },
+   "ord_allow": [
+    {
+     "lab": "industry allowance",
+     "weekly": 41.41,
+     "from": 1
+    },
+    {
+     "lab": "tool allowance",
+     "weekly": 22.31,
+     "from": 5
+    }
+   ],
    "juniors": [],
    "apprentices": [
     {
@@ -5288,6 +5491,7 @@
     ]
    ],
    "clause_pen": {},
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior employees",
@@ -5476,6 +5680,7 @@
     },
     "streams": {}
    },
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior rates",
@@ -5645,6 +5850,7 @@
     ]
    ],
    "clause_pen": {},
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior rates",
@@ -6034,6 +6240,7 @@
     },
     "streams": {}
    },
+   "ord_allow": [],
    "juniors": [
     {
      "caption": "Junior employees",

@@ -474,6 +474,7 @@ def _rate(perm, casual=None, **extra) -> dict:
 
 
 def _band(lab, perm, casual=None, add=0.0) -> dict:
+    # perm None: the rate is for casuals only
     return {"lab": lab, "perm": perm, "add": add, "casual": casual}
 
 
@@ -661,7 +662,112 @@ def _cl_clubs(t, find):
     return out, {}
 
 
-_CLAUSE_READERS = {"schads": _cl_schads, "nurses": _cl_nurses, "aged-care": _cl_aged, "childcare": _cl_childcare,
+def _cl_electrical(t, find):
+    out = {}
+    # the overtime clause covers everything outside ordinary hours except Sundays and public holidays, so Saturdays too
+    r = r", except on Sundays and public holidays, the rates of pay will be " + _P + r" of the ordinary hourly rate for the first (\d+) hours and " + _P
+    m, c = find(r"outside ordinary hours by a full-time or part-time employee" + r), find(r"outside ordinary hours by a casual employee" + r)
+    if m and c and m[1] == c[1]:
+        out.update(ot1=_rate(m[0], c[0], hrs=int(m[1])), ot2=_rate(m[2], c[2]))
+    two = r"\(i\) for a full-time or part-time employee—" + _P + r" of the ordinary hourly rate; \(ii\) for a casual employee—" + _P
+    for key, words in (("sun", r"Work done on Sundays must be paid at the following rates: "), ("ph", r"Work done on a public holiday must be paid at the following rates: ")):
+        m = find(words + two)
+        if m:
+            out[key], out["ot" + key] = _rate(*m), _rate(*m)
+    m = find(r"\(i\) for a full-time or part-time shiftworker, at " + _P + r" of the ordinary hourly rate; and \(ii\) for a casual shiftworker, at " + _P)
+    if m:
+        out["sat"] = _rate(*m)
+    # casual shift rates: the award prints them in Schedule B.3.2, not in the shift clause
+    c = find(r"Casual shiftworkers—ordinary and penalty rates .{0,330}? % of ordinary hourly rate \d " + r" ".join([_P] * 8)) or [None] * 8
+    day = find(r"whilst on afternoon or night shift as defined in clause 2\.3 must be paid for such shift at " + _P)
+    perm = find(r"employee on permanent night shift must, during such engagement, period or cycle, be paid " + _P)
+    odd = find(r"does not continue for at least 5 successive afternoons or nights must be paid for such shift as follows: \(i\) for a full-time or part-time employee, at " + _P
+               + r" of the ordinary hourly rate for the first (\d+) hours and " + _P)
+    bands = []
+    if day and "afternoon shift means any shift finishing after 6.00 pm and at or before midnight" in t and "night shift means any shift finishing after midnight and at or before 8.00 am" in t:
+        bands.append(_band("Afternoon or night shift (ends after 6pm, by 8am)", day[0], c[0]))
+    if perm:
+        bands.append(_band("Permanent night shift", perm[0], c[3]))
+    if odd:
+        bands += [_band(f"Afternoon or night shift, fewer than 5 in a row, first {int(odd[1])} hours", odd[0], c[1]),
+                  _band(f"Afternoon or night shift, fewer than 5 in a row, after {int(odd[1])} hours", odd[2], c[2])]
+    if bands:
+        out["bands"] = bands
+    return out, {}
+
+
+def _cl_construction(t, find):
+    out = {}
+    pairs = [find(r"where the relevant penalty rate is " + _P + r", the employee must be paid " + _P),
+             find(r"must be paid " + _P + r" of the ordinary hourly rate prescribed for the employee’s classification; and \(b\) where the relevant penalty rate is " + _P
+                  + r", the employee must be paid " + _P)]
+    cas = {}
+    if all(pairs):
+        cas = {pairs[0][0]: pairs[0][1], pairs[1][1]: pairs[1][2]}
+    m = find(r"Monday to Friday, must be paid for at the rate of " + _P + r" of the ordinary hourly rate for the first (\d+) hours and " + _P + r" thereafter")
+    if m:
+        out.update(ot1=_rate(m[0], cas.get(m[0]), hrs=int(m[1])), ot2=_rate(m[2], cas.get(m[2])))
+    m = find(r"overtime worked on Saturday must be paid at " + _P + r" of the ordinary hourly rate for the first (\d+) hours and " + _P + r" thereafter")
+    if m:
+        out.update(otsat=_rate(m[0], cas.get(m[0]), hrs=int(m[1])), otsat2=_rate(m[2], cas.get(m[2])))
+    m = find(r"All time worked on Sundays must be paid at " + _P)
+    if m:
+        out["sun"], out["otsun"] = (_rate(m[0], cas.get(m[0])) for _ in "ab")
+    m = find(r"All work performed on public holidays, or substituted days or part-days, must be paid at " + _P)
+    c = find(r"casual employee required to work on a public holiday prescribed by the NES must be paid " + _P)
+    if m:
+        out["ph"], out["otph"] = (_rate(m[0], c[0] if c else None) for _ in "ab")
+    # the clauses don't say how the casual loading applies to shift rates, so casual shift rates are left out
+    bands = []
+    m = find(r"\(i\) afternoon, night and early morning shift—" + _P + r" of the ordinary hourly rate; \(ii\) morning and early afternoon shifts—" + _P)
+    if m:
+        bands += [_band("Building or engineering, 5 shifts Mon-Fri: afternoon, night or early (starts 1pm to 4.29am)", m[0]),
+                  _band("Building or engineering, 5 shifts Mon-Fri: morning or early afternoon (starts 4.30am to 5.59am or 11am to 12.59pm)", m[1])]
+        if not all(x in t for x in ("at or after 1.00 pm and before 3.00 pm", "at or after 3.00 pm and before 11.00 pm", "at or after 11.00 pm and before 4.30 am",
+                                    "at or after 4.30 am and before 6.00 am", "on or after 11.00 am and before 1.00 pm")):
+            bands = []
+    m = find(r"whilst on afternoon or night shift other than on a Saturday, Sunday or holiday must be paid " + _P)
+    if m:
+        bands.append(_band("Civil construction: afternoon or night shift", m[0]))
+    m = find(r"must, during such engagement, period or cycle be paid " + _P + r" of the ordinary hourly rate for all ordinary hours of work on night shift")
+    if m:
+        bands.append(_band("Civil construction: permanent night shift", m[0]))
+    if bands:
+        out["bands"] = bands
+    return out, {}
+
+
+def _cl_horticulture(t, find):
+    out = {}
+    c = find(r"in excess of 12 hours per engagement, 12 hours? in a single day or 304 ordinary hours over an eight week period will be paid at a rate of " + _P
+             + r" of the employee’s ordinary hourly rate for his or her classification \(inclusive of the casual loading\)")
+    m = find(r"The rate of pay for overtime on Monday to Saturday will be " + _P)
+    if m:
+        out["ot1"] = _rate(m[0], c[0] if c else None)  # one rate for every hour: no "hrs", no ot2
+    m = find(r"overtime worked on a Sunday, except during harvest period, will be " + _P)
+    if m:
+        out["otsun"] = _rate(m[0], c[0] if c else None)
+    m = find(r"All work performed on public holidays will be paid for at the rate of " + _P + r" of the ordinary hourly rate")
+    c = find(r"public holiday \(both ordinary hours and any overtime\) will be paid at a rate of " + _P)
+    if m:
+        out["ph"], out["otph"] = (_rate(m[0], c[0] if c else None) for _ in "ab")
+    # casual ordinary hours can fall on any day; weekend work by full-time and part-time staff is usually overtime
+    day = find(r"any day of the week \(excluding public holidays\) between 5\.00 am and 8\.30 pm will be paid at the employee’s ordinary hourly rate for his or her classification plus a casual loading of (\d+)%")
+    if day:
+        out["sat"], out["sun"] = (_rate(None, 100 + day[0]) for _ in "ab")
+    bands = []
+    m = find(r"Shiftworkers whilst on afternoon and night shifts will be paid " + _P)
+    if m and "afternoon shift means any shift finishing after 6.00 pm and at or before midnight" in t and "night shift means any shift finishing after midnight and at or before 8.00 am" in t:
+        bands.append(_band("Shiftworker, Mon-Fri, ends after 6pm, by 8am", m[0]))
+    m = find(r"between 8\.31 pm and 4\.59 am .{0,80}?will attract a loading of (\d+)% of the employee’s ordinary hourly rate for his or her classification \(in addition to the casual loading of (\d+)%\)")
+    if m:
+        bands.append(_band("Casual, any day, 8.31pm to 4.59am", None, 100 + m[0] + m[1]))
+    if bands:
+        out["bands"] = bands
+    return out, {}
+
+
+_CLAUSE_READERS = {"electrical": _cl_electrical, "construction": _cl_construction, "horticulture": _cl_horticulture, "schads": _cl_schads, "nurses": _cl_nurses, "aged-care": _cl_aged, "childcare": _cl_childcare,
                    "health-professionals": _cl_health, "storage": _cl_storage, "clubs": _cl_clubs}
 
 
@@ -672,9 +778,7 @@ def clause_penalties(slug: str, html: str) -> dict:
     reader = _CLAUSE_READERS.get(slug)
     if not reader:
         return {}
-    # drop variation notes ("[25.2 substituted by PR723909 ppc 20Nov20]") and the stray spaces links leave behind
-    t = re.sub(r"\s*\[[^\]]{0,300}\b(?:PR\d{6}|ppc)\b[^\]]{0,300}\]", "", _text(html))
-    t = re.sub(r"\s+([,.;)])", r"\1", re.sub(r"([(—])\s+", r"\1", t))
+    t = _clause_text(html)
 
     def find(pat):
         m = re.search(pat, t)
@@ -682,3 +786,26 @@ def clause_penalties(slug: str, html: str) -> dict:
 
     out, streams = reader(t, find)
     return {"all": out, "streams": streams} if out else {}
+
+
+def _clause_text(html: str) -> str:
+    # drop variation notes ("[25.2 substituted by PR723909 ppc 20Nov20]") and the stray spaces links leave behind
+    t = re.sub(r"\s*\[[^\]]{0,300}\b(?:PR\d{6}|ppc)\b[^\]]{0,300}\]", "", _text(html))
+    return re.sub(r"\s+([,.;)])", r"\1", re.sub(r"([(—])\s+", r"\1", t))
+
+
+def ordinary_allowances(slug: str, html: str) -> list[dict]:
+    """All-purpose allowances every worker under the award gets, which its "ordinary hourly rate" includes before any
+    penalty is worked out: [{"lab": who or what for, "weekly": $ a week, "from": lowest grade it applies to}].
+    Electrical: the entries add up (industry allowance, plus tools from grade 5). Construction: one entry per sector,
+    never both. Empty when the wording changes."""
+    if slug not in ("electrical", "construction"):
+        return []
+    t, usd = _clause_text(html), r"\$(\d+\.\d\d) per week"
+    if slug == "electrical":
+        m = re.search(r"\(a\) Industry allowance An all-purpose allowance of " + usd, t)
+        tool = re.search(r"a tool allowance of " + usd + r" must be paid for all-purposes of the award to: \(i\) Electrical workers at grade (\d+) and beyond", t)
+        return [{"lab": "industry allowance", "weekly": float(m[1]), "from": 1}, {"lab": "tool allowance", "weekly": float(tool[1]), "from": int(tool[2])}] if m and tool else []
+    m = re.search(r"General building and construction industry, civil construction industry and metal and engineering construction industry—an allowance of " + usd
+                  + r"; \(b\) Residential building and construction industry—an allowance of " + usd, t)
+    return [{"lab": "general building, civil or engineering", "weekly": float(m[1]), "from": 1}, {"lab": "residential building", "weekly": float(m[2]), "from": 1}] if m else []
