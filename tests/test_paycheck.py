@@ -988,7 +988,7 @@ def test_payslip_apprentices_and_saturday_overtime():
         build.build(Path(d) / "pay")
         html = (Path(d) / "pay" / "tools" / "payslip-checker.html").read_text()
     assert 'id="r_otsat"' in html and 'id="app"' in html
-    assert "Saturday overtime for Hospitality, Restaurants and cafes;" in html
+    assert "Saturday overtime for Hospitality, Restaurants and cafes, Aged care, Building and construction, Clubs;" in html
     assert "apprentice rates for Retail, Hospitality, Restaurants and cafes, Aged care, Childcare" in html
 
 
@@ -1220,6 +1220,110 @@ console.log(out.innerHTML);
             assert f"+${dn / 52:,.2f} a week" in res.stdout, (vals_in, dn, res.stdout[:600])
             assert f"${b['net'] / 26:,.2f}" in res.stdout
         assert "buys less" in res.stdout and "should be at least" in res.stdout
+
+def test_clause_penalties_parse():
+    """Rates written into clauses are read from the wording; changed wording is dropped, never guessed."""
+    from awardparse import clause_penalties
+    html = ("<p>26.1 Employees will be paid for ordinary hours worked between midnight on Friday and midnight on Saturday at <a>150%</a> of the ordinary rate of pay, "
+            "and for ordinary hours worked between midnight on Saturday and midnight on Sunday at 200% of the ordinary rate of pay.</p>"
+            "<p>(a) between midnight Friday and midnight Saturday \u2013 175% of the ordinary rate of pay (inclusive of the casual loading); and </p>"
+            "<p>[26.4(b) varied by PR713525 ppc 01Jul20]</p><p>(b) between midnight Saturday and midnight Sunday \u2013 225% of the ordinary rate of pay (inclusive of the casual loading).</p>"
+            "<p>(a) An employee required to work on a public holiday will be paid double time and a half of their ordinary rate of pay for all time worked.</p>")
+    r = clause_penalties("schads", html)
+    assert r["all"] == {"sat": {"perm": 150.0, "casual": 175.0}, "sun": {"perm": 200.0, "casual": 225.0}, "ph": {"perm": 250.0, "casual": None}}, r
+    assert clause_penalties("schads", html.replace("double time and a half", "a special rate"))["all"].get("ph") is None
+    assert clause_penalties("schads", html.replace("150%", "160%"))["all"]["sat"]["perm"] == 160.0  # follows the award
+    assert clause_penalties("retail", html) == {} and clause_penalties("nurses", html) == {}
+
+
+def test_clause_penalties_data():
+    import awards
+    data = {a["slug"]: a for a in json.loads((HERE / "awards.json").read_text())["awards"]}
+    pm = awards.penalty_multipliers
+    sc = pm(data["schads"])
+    assert sc["sat"] == {"perm": 150.0, "casual": 175.0} and sc["ph"]["casual"] == 275.0 and sc["ot1"]["hrs"] == 2 and sc["ot1"]["casual"] is None
+    assert pm(data["schads"], None, "sacs")["ot1"]["hrs"] == 3
+    nu = pm(data["nurses"])
+    assert nu["sun"] == {"perm": 175.0, "casual": 218.75} and nu["ph"] == {"perm": 200.0, "casual": 250.0} and nu["otph"]["casual"] == 312.5
+    rn4 = pm(data["nurses"], None, awards.pen_stream(data["nurses"], "Registered nurse level 4 grade 1"))
+    assert "ot1" not in rn4 and "bands" not in rn4 and rn4["sat"]["perm"] == 150.0
+    ag = pm(data["aged-care"])
+    assert ag["sun"] == {"perm": 175.0, "casual": 200.0} and ag["ot1"]["casual"] == 187.5 and ag["otsat"]["pt"] is None and len(ag["bands"]) == 3
+    assert pm(data["childcare"])["sun"] == {"perm": 200.0, "casual": None} and len(pm(data["childcare"])["bands"]) == 4
+    assert pm(data["health-professionals"])["sun"]["perm"] == 150.0 and pm(data["storage"])["bands"][2]["casual"] == 155.0
+    assert pm(data["clubs"])["sun"] == {"perm": 175.0, "casual": 175.0} and pm(data["clubs"])["bands"][0]["add"] == 2.95
+    # dollars as printed in the awards' own schedules (rates from 1 July 2026)
+    nurse = awards.pen_table_html(nu, 28.09, on_casual_rate=True)
+    for v in ("31.60", "32.30", "42.14", "49.16", "56.18", "38.62", "39.33", "52.67", "61.44", "70.22"):
+        assert f"${v}<" in nurse, v
+    store = awards.pen_table_html(pm(data["storage"]), 27.08)
+    for v in ("40.62", "54.16", "67.70", "37.24", "37.91", "41.97", "47.39", "60.93", "74.47"):
+        assert f"${v}<" in store, v
+
+
+def test_payslip_all_levels():
+    import awards
+    data = {a["slug"]: a for a in awards.payslip_data(json.loads((HERE / "awards.json").read_text())["awards"])}
+    assert len(data["schads"]["levels"]) > 50 and len(data["nurses"]["levels"]) > 50 and len(data["aged-care"]["levels"]) == 17
+    for slug in ("schads", "nurses", "aged-care"):
+        names = [x[0] for x in data[slug]["levels"]]
+        assert len(set(names)) == len(names), slug
+    sc = {x[0]: x for x in data["schads"]["levels"]}
+    assert data["schads"]["pens"][sc["Home care disability level 2 pay point 1"][3]]["ot1"]["hrs"] == 2
+    assert data["schads"]["pens"][sc["Social and community services level 2 pay point 1"][3]]["ot1"]["hrs"] == 3
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        base = Path(d) / "pay"
+        page = (base / "pay-rates" / "schads" / "social-and-community-services-level-2-pay-point-1.html").read_text()
+        assert 'id="penalty"' in page and "check award" in page and "disability services" in page
+        award = (base / "pay-rates" / "schads.html").read_text()
+        assert "Penalty and overtime rates (from the award)" in award and "clause 25" in award
+        assert 'id="r_b3"' in (base / "tools" / "payslip-checker.html").read_text()
+
+
+def test_industry_allowance_awards():
+    """Electrical, construction and horticulture: clause rates, and dollars on the "ordinary hourly rate" that
+    includes the allowances everyone gets. Figures as printed in the awards' schedules (rates from 1 July 2026)."""
+    import awards
+    from awardparse import clause_penalties, ordinary_allowances
+    html = ("<p>(a) Industry allowance</p><p>An all-purpose allowance of $41.41 per week will be paid</p><p>a tool allowance of $22.31 per week must be paid for all-purposes "
+            "of the award to: (i) Electrical workers at grade 5 and beyond;</p>")
+    assert [x["weekly"] for x in ordinary_allowances("electrical", html)] == [41.41, 22.31]
+    assert ordinary_allowances("electrical", html.replace("all-purposes", "some purposes")) == [] and ordinary_allowances("retail", html) == []
+    ot = ("<p>For all work done outside ordinary hours by a full-time or part-time employee, except on Sundays and public holidays, the rates of pay will be 150% of the ordinary hourly rate for the first 2 hours and 200% of it</p>"
+          "<p>For all work done outside ordinary hours by a casual employee, except on Sundays and public holidays, the rates of pay will be 187.5% of the ordinary hourly rate for the first 2 hours and 250% of it</p>")
+    assert clause_penalties("electrical", ot)["all"] == {"ot1": {"perm": 150.0, "casual": 187.5, "hrs": 2}, "ot2": {"perm": 200.0, "casual": 250.0}}
+    data = {a["slug"]: a for a in json.loads((HERE / "awards.json").read_text())["awards"]}
+    el = data["electrical"]
+    ords = [awards.ordinary_rates(el, r)[0][1] for r in el["tables"][0]["rows"]]
+    assert ords == [27.53, 27.75, 28.64, 29.53, 31.13, 32.05, 33.81, 35.44, 36.14, 38.91], ords  # Schedule B.2.1
+    pen = awards.penalty_multipliers(el)
+    one = awards.pen_table_html(pen, ords[0])
+    for v in ("68.83", "41.30", "55.06", "86.03", "31.66", "35.79", "38.54", "51.62", "42.67"):  # B.2 and B.3, grade 1
+        assert f"${v}<" in one, v
+    co = data["construction"]
+    top = awards.ordinary_rates(co, co["tables"][0]["rows"][-1])
+    assert [x[1] for x in top] == [28.44, 28.08]  # (1013.50 + 67.15 or 53.72) / 38
+    pc = awards.penalty_multipliers(co)
+    assert pc["otsat"] == {"perm": 150.0, "casual": 175.0, "hrs": 2} and pc["ph"] == {"perm": 250.0, "casual": 275.0} and pc["bands"][0]["casual"] is None
+    ho = awards.penalty_multipliers(data["horticulture"])
+    assert ho["sat"] == {"perm": None, "casual": 125.0} and "ot2" not in ho
+    tab = awards.pen_table_html(ho, 25.74)
+    for v in ("38.61", "51.48", "29.60", "32.18", "57.92", "45.05"):  # Schedule B.2 and B.3, level 1
+        assert f"${v}<" in tab, v
+    assert "Overtime, Monday to Saturday" in tab and "None" not in tab and "check award" not in tab.split("Casual, any day")[1].split("</tr>")[0]
+    pay = {a["slug"]: a for a in awards.payslip_data(list(data.values()))}
+    assert len(pay["construction"]["levels"]) == 24 and pay["electrical"]["levels"][0][1] == 27.53 and not pay["horticulture"]["allow"]
+    holi = {a["slug"]: a for a in __import__("holidays").ph_awards()}
+    assert holi["construction"]["base"] == 28.08 and holi["electrical"]["base"] == 27.53
+    page = lambda path, title, desc, body, up: body
+    award = awards.award_page(co, page, lambda: "", lambda up: "")[1]
+    assert 'id="ordinary"' in award and "$67.15 a week" in award and "ordinary hourly rate (minimum plus" in award
+    assert 'id="ordinary"' not in awards.award_page(data["horticulture"], page, lambda: "", lambda up: "")[1]
+    lv = awards.level_rows(el)
+    html = awards.level_page(el, *lv[4], lv, page, lambda: "", lambda up: "")
+    assert "industry allowance and tool allowance" in html and "$31.13" in html and "$46.70<" in html
+
 
 if __name__ == "__main__":
     for name, fn in list(globals().items()):

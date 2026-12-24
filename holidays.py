@@ -2,7 +2,7 @@
 plus one page per state/territory listing the rest of this year and next year.
 
 Dates come from holidays.json (copied from the Fair Work Ombudsman's yearly lists). Penalty
-percentages come from awards.json via awards.penalty_multipliers (only awards with a plain table)."""
+percentages come from awards.json via awards.penalty_multipliers (awards with a plain table or clause)."""
 from __future__ import annotations
 
 import json
@@ -47,8 +47,9 @@ def ph_awards() -> list[dict]:
     for a in awards.payslip_data(json.loads(p.read_text(encoding="utf-8"))["awards"]):
         ph = a["pen"].get("ph")
         if ph and a["levels"]:
+            low = min(a["levels"], key=lambda x: x[1]) if a["slug"] == "construction" else a["levels"][0]  # listed highest first
             res.append({"slug": a["slug"], "short": a["short"], "name": a["name"], "source": a["source"],
-                        "level": a["levels"][0][0], "base": a["levels"][0][1], "perm": ph["perm"], "casual": ph["casual"]})
+                        "level": low[0], "base": low[1], "perm": ph["perm"], "casual": ph["casual"]})
     return res
 
 
@@ -64,7 +65,7 @@ def examples_table(rows: list[dict], up: str) -> str:
                  f'<td>{tools.money2(perm * 8)}</td></tr>')
     return ('<div class="tablewrap"><table><thead><tr><th>Award (lowest adult level)</th><th>Full or part time</th><th>Casual</th><th>8-hour shift, full time</th></tr></thead>'
             f'<tbody>{body}</tbody></table></div>'
-            '<p class="small muted">Percentages are of the base hourly rate, read from each award\'s penalty rates table for ordinary hours. '
+            '<p class="small muted">Percentages are of the base hourly rate, read from each award\'s penalty rates for ordinary hours. '
             'Higher levels earn more. Some awards set different rates for overtime, nights or certain roles: check your award page.</p>')
 
 
