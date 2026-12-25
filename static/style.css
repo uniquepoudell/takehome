@@ -80,3 +80,4 @@ table.pen th,table.pen td{white-space:normal;padding:8px 6px}
 table.pen tbody th{font-weight:600;overflow-wrap:anywhere}
 table.pen td{min-width:76px;text-align:right}
 table.pen thead th:not(:first-child){text-align:right}
+@media (max-width: 520px) { table.fit { min-width: 0; } .fit th, .fit td { white-space: normal; padding: 8px 6px; } }

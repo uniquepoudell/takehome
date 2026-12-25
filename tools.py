@@ -257,7 +257,7 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
   + field("purchases", "Business purchases with GST, including the GST ($)", 3300, "Only the business share. Leave out wages and anything with no GST")
   + field("instalment", "PAYG instalment ($)", 0, "Your own income tax instalment, if the ATO has set one") + field("withheld", "Tax withheld from employees' pay ($)", 0, "Only if you have staff") + '</div>')}
 <h2>BAS due dates {RATES["year"]}</h2>
-<div class="tablewrap"><table class="result"><thead><tr><th>Quarter</th><th>Lodge and pay by</th></tr></thead><tbody>{"".join(f"<tr><th>{q}</th><td>{d}</td></tr>" for q, d in GT["bas_quarters"])}</tbody></table></div>
+<div class="tablewrap"><table class="result fit"><thead><tr><th>Quarter</th><th>Lodge and pay by</th></tr></thead><tbody>{"".join(f"<tr><th>{q}</th><td>{d}</td></tr>" for q, d in GT["bas_quarters"])}</tbody></table></div>
 <p>If the due date is on a weekend or public holiday, you have until the next business day. 28 February 2027 is a Sunday and Monday 1 March 2027 is a public holiday in Western Australia, so check the date on your own BAS. If you lodge online you may get 2 extra weeks. Businesses with GST turnover of ${GT["monthly_turnover"]:,} or more lodge monthly, by the 21st of the next month.</p>
 <h2>What goes on the BAS</h2>
 <ul><li><strong>G1, total sales:</strong> all sales, including GST-free and input-taxed ones. You choose whether to show it with or without GST, and say which.</li>
