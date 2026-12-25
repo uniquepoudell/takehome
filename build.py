@@ -101,7 +101,7 @@ def page(path: str, title: str, desc: str, body: str, up: str, jsonld: dict | No
   <p>Estimates for the {RATES["year"]} income year ({RATES["year_long"]}) using ATO rates checked {RATES["checked"]}. This is general information, not tax advice: your payslip withholding and final tax return can differ. <a href="{up}how-it-works.html">How we calculate</a> · <a href="{up}about.html">About and privacy</a></p>
   <p>Sister site: <a href="{esc(CFG["gorkhapay_url"])}">GorkhaPay</a>, compare money transfers to Nepal. Updated {date.today().isoformat()}.</p>
 </footer>
-<script>window.RATES={json.dumps({k: v for k, v in RATES.items() if not k.startswith("_") and k not in ("sources", "refund_sources", "mls_sources", "novated_sources", "abn_sources", "final_pay_sources")})};</script>
+<script>window.RATES={json.dumps({k: v for k, v in RATES.items() if not k.startswith("_") and k not in ("sources", "refund_sources", "mls_sources", "novated_sources", "abn_sources", "gst_sources", "final_pay_sources")})};</script>
 <script>window.WORK={json.dumps({k: v for k, v in tools.WORK.items() if not k.startswith("_")})};</script>
 <script src="{up}static/calc.js"></script>
 <script src="{up}static/tools.js"></script>
@@ -330,6 +330,7 @@ def index_page() -> str:
   <a class="card" href="tools/working-holiday-regional-work.html"><strong>Working holiday regional work</strong><span>88 or 120 days? Your finish date before the 1 March 2027 changes, and farm pay after tax.</span><em>Plan →</em></a>
   <a class="card" href="tools/student-work-hours.html"><strong>Student visa work hours</strong><span>Check your roster against 48 hours a fortnight and see your yearly pay.</span><em>Plan →</em></a>
   <a class="card" href="tools/abn-tax.html"><strong>ABN and sole trader tax</strong><span>How much to put aside on an ABN, GST, PAYG instalments, and the rate that beats a job.</span><em>Calculate →</em></a>
+  <a class="card" href="tools/gst-calculator.html"><strong>GST calculator and BAS estimate</strong><span>Add or take out GST, and see what you'd owe on your next quarterly BAS.</span><em>Calculate →</em></a>
   <a class="card" href="tools/pay-rise.html"><strong>Pay rise calculator</strong><span>What a rise adds to your take-home each week, and whether it beats inflation.</span><em>Calculate →</em></a>
   <a class="card" href="tools/final-pay.html"><strong>Final pay and redundancy tax</strong><span>Leaving a job? Unused leave, notice and redundancy pay, and the tax on each part.</span><em>Calculate →</em></a>
   <a class="card" href="tools/tax-refund.html"><strong>Tax refund estimator</strong><span>Refund or bill for 2025-26 and 2026-27, with the new $1,000 standard deduction.</span><em>Estimate →</em></a>

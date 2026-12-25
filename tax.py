@@ -352,3 +352,22 @@ def final_pay(reason: str, age: float, years: float, weekly: float, hours: float
             "etp_rate": rate, "cap2": round(cap2, 2), "over_cap": round(etp1 - in1 + etp2 - in2, 2),
             "leave_tax": round(leave_tax, 2), "etp_tax": round(etp_tax, 2), "tax": round(tax_total, 2),
             "gross": round(gross, 2), "net": round(gross - tax_total, 2), "super": round(notice * RATES["super_rate"], 2)}
+
+
+def _cents(v: float) -> int:
+    return int(max(0.0, v) * 100 + 0.5 + 1e-7)
+
+
+def gst(amount: float, included: bool = False) -> dict:
+    """GST on one price: 10% on top, or 1/11 of a GST-inclusive price, rounded half-up to the cent (ATO single-sale rule)."""
+    c = _cents(amount)
+    g = (2 * c + 11) // 22 if included else (c + 5) // 10
+    ex = c - g if included else c
+    return {"ex": ex / 100, "gst": g / 100, "inc": (ex + g) / 100}
+
+
+def bas(sales: float, free_sales: float = 0.0, purchases: float = 0.0, instalment: float = 0.0, withheld: float = 0.0) -> dict:
+    """Quarterly BAS estimate. sales and purchases include GST; amounts at 1A and 1B are 1/11 of them."""
+    a, b = gst(sales, True)["gst"], gst(purchases, True)["gst"]
+    net = round(a - b, 2)
+    return {"g1": round(sales + free_sales, 2), "1a": a, "1b": b, "net_gst": net, "total": round(net + instalment + withheld, 2)}

@@ -112,7 +112,7 @@
     payslip: function (f) {
       var D = window.PAYSLIP || [], a = D[+$(f, "award")] || {}, casual = $(f, "emp") === "casual", wk = +$(f, "weeks") || 1;
       var base = n(f, "base"), total = 0, ote = 0, rows = [], missing = [];
-      ["ord", "b0", "b1", "sat", "sun", "ph", "ot1", "ot2", "otsat", "otsat2", "otsun", "otph", "oth"].forEach(function (k) {
+      ["ord", "b0", "b1", "b2", "b3", "sat", "sun", "ph", "ot1", "ot2", "otsat", "otsat2", "otsun", "otph", "oth"].forEach(function (k) {
         var h = n(f, "h_" + k), m = n(f, "m_" + k);
         if (!h) return;
         var mi = f.querySelector("#m_" + k), add = parseFloat(mi.getAttribute("data-add")) || 0;
@@ -441,6 +441,27 @@
       }
       return out;
     },
+    gst: function (f) {
+      // Whole cents, so half-cent GST rounds up exactly (mirrors tax.gst)
+      var c = Math.round(Math.max(0, n(f, "amount")) * 100 + 1e-7), inc = $(f, "mode") === "inc";
+      var g = Math.round(inc ? c / 11 : c / 10), ex = inc ? c - g : c, d = function (v) { return fmt.format(v / 100); };
+      return big(inc ? d(g) : d(ex + g), inc ? "is the GST inside " + d(c) : "with GST added") +
+        table([["Price without GST", d(ex)], ["GST (10%)", d(g)], ["Price with GST", d(ex + g)]]);
+    },
+    bas: function (f) {
+      var v = function (id) { return Math.round(Math.max(0, n(f, id)) * 100 + 1e-7); }, d = function (x) { return fmt.format(x / 100); };
+      var sales = v("sales"), free = v("free"), buy = v("purchases"), inst = v("instalment"), wh = v("withheld");
+      var a = Math.round(sales / 11), b = Math.round(buy / 11), net = a - b, total = net + inst + wh;
+      var out = big(d(Math.abs(total)), total < 0 ? "estimated refund for the quarter" : "estimated to pay for the quarter");
+      var rows = [["G1 Total sales (including GST)", d(sales + free)], ["1A GST on sales", d(a)], ["1B GST on purchases (credits)", "\u2212" + d(b)],
+        [net < 0 ? "GST refund" : "GST to pay", d(Math.abs(net))]];
+      if (inst) rows.push(["PAYG instalment", d(inst)]);
+      if (wh) rows.push(["Tax withheld from employees", d(wh)]);
+      if (inst || wh) rows.push([total < 0 ? "Total refund" : "Total to pay", d(Math.abs(total))]);
+      out += table(rows, ["BAS label", ""]);
+      if (total > 0) out += '<p class="small">Putting aside about ' + d(Math.round(total / 13)) + " a week over the 13-week quarter would cover it.</p>";
+      return out;
+    },
     payrise: function (f) {
       var per = $(f, "per"), hrs = Math.max(0, n(f, "hours")), pay = Math.max(0, n(f, "pay")), rise = n(f, "rise");
       var mult = { year: 1, month: 12, fortnight: 26, week: 52, hour: 52 * hrs }[per] || 1;
@@ -556,19 +577,19 @@
     function rates() {
       var c = cur(), a = c.a, l = c.l, emp = q("emp").value, cas = emp === "casual", pen = (a.pens || [])[l ? l[3] : 0] || {};
       var pt = emp === "pt" && pen.pt_add;
-      var pick = function (p) { return p ? (cas ? p.casual : pt && p.pt ? p.pt : p.perm) : ""; };
+      var pick = function (p) { return p ? (cas ? p.casual : emp === "pt" && p.pt === null ? "" : pt && p.pt ? p.pt : p.perm) : ""; };
       setRow("ord", null, cas ? 125 : pt ? 100 + pen.pt_add : 100);
       ["sat", "sun", "ph"].forEach(function (k) { setRow(k, null, pick(pen[k])); });
       var bands = pen.bands || [];
-      [0, 1].forEach(function (i) {
+      [0, 1, 2, 3].forEach(function (i) {
         var b = bands[i], lab = b ? b.lab + (b.add ? " (+$" + b.add.toFixed(2) + "/hr)" : "") : (i ? "Weekday night" : "Weekday evening");
         setRow("b" + i, lab, b ? pick(b) : "", b ? b.add : 0, !!b || !bands.length && i === 0);
       });
-      var o1 = pen.ot1, o2 = pen.ot2;
-      setRow("ot1", o1 ? "Overtime (first " + o1.hrs + " hrs a day)" : "Overtime (first hours)", pick(o1));
-      setRow("ot2", o1 ? "Overtime (after " + o1.hrs + " hrs)" : "Overtime (after that)", pick(o2));
+      var o1 = pen.ot1, o2 = pen.ot2, oh = o1 ? o1.hrs : 0, alt = o1 && o1.alt ? "; " + o1.alt : "";
+      setRow("ot1", o1 && !oh ? "Overtime (Mon to Sat)" : o1 ? "Overtime (first " + oh + " hrs a day" + alt + ")" : "Overtime (first hours)", pick(o1));
+      setRow("ot2", o1 ? "Overtime (after " + oh + " hrs" + alt + ")" : "Overtime (after that)", pick(o2), 0, !(o1 && !oh));  // one overtime rate (Horticulture): hide the second row
       var s1 = pen.otsat, s2 = pen.otsat2;
-      setRow("otsat", s1 ? (s1.hrs ? "Saturday overtime (first " + s1.hrs + " hrs)" : pen.otsun && pen.otsun.perm === s1.perm ? "Saturday overtime (all weekend overtime " + s1.perm + "%)" : "Saturday overtime") : null, pick(s1), 0, !!s1);
+      setRow("otsat", s1 ? (s1.hrs ? "Saturday overtime (first " + s1.hrs + " hrs)" : pen.otsun && pen.otsun.perm === s1.perm && s1.pt !== null ? "Saturday overtime (all weekend overtime " + s1.perm + "%)" : "Saturday overtime") : null, pick(s1), 0, !!s1);
       setRow("otsat2", s1 && s1.hrs ? "Saturday overtime (after " + s1.hrs + " hrs)" : null, pick(s2), 0, !!s2);
       setRow("otsun", null, pick(pen.otsun));
       setRow("otph", null, pick(pen.otph));
@@ -576,7 +597,8 @@
       if (src && a.source) {
         var got = ["sat", "sun", "ph", "ot1", "otsun"].filter(function (k) { return pen[k]; }).length + bands.length;
         src.innerHTML = 'Rates from the <a href="' + a.source + '">' + esc(a.name) + "</a> (checked " + a.fetched + "). " +
-          (got ? "Penalty and overtime rates were read from the award's tables; blank ones aren't in a simple table, so type them in." : "Penalty and overtime rates for this award aren't in a simple table, so type them in from your award.");
+          (a.allow ? "The base rate includes the industry allowance everyone under this award gets (and the tool allowance for electrical workers from grade 5). " : "") +
+          (got ? "Penalty and overtime rates were read from the award; for blank ones, check the award and type them in." + (a.note ? " " + esc(a.note) : "") : "Penalty and overtime rates for this award aren't in a simple table, so type them in from your award.");
       }
     }
     function ages() {
