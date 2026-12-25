@@ -31,6 +31,7 @@ MLS = RATES["mls"]
 NOV = RATES["novated"]
 AB = RATES["abn"]
 FP = RATES["final_pay"]
+GT = RATES["gst"]
 
 
 def money2(v: float) -> str:
@@ -69,6 +70,7 @@ TOOLS = [
     ("super-calculator", "Super, salary sacrifice and co-contribution calculator", "Project your super to retirement, check the concessional cap with carry-forward, compare salary sacrifice with a deductible personal contribution, and check LISTO and the government co-contribution."),
     ("tax-refund", "Tax refund estimator (2025-26 and 2026-27)", "Estimate your tax refund or tax bill: tax on your taxable income vs tax withheld, with deductions, HELP and the new $1,000 standard deduction."),
     ("abn-tax", "ABN and sole trader tax calculator: how much to put aside", "Working on an ABN? See your tax, the small business offset, how much to set aside each week, GST and PAYG instalments, and the ABN rate that matches an employee job."),
+    ("gst-calculator", "GST calculator Australia: add or remove GST, and estimate your BAS", "Add 10% GST to a price or find the GST in a total, then estimate the GST and PAYG to pay on your quarterly BAS, with 2026-27 due dates."),
     ("medicare-levy-surcharge", "Medicare levy surcharge and private health rebate calculator", "Will you pay the Medicare levy surcharge? See your MLS tier, the surcharge, your private health insurance rebate, and whether hospital cover costs less than the surcharge."),
     ("novated-lease", "Novated lease calculator (electric car FBT exemption)", "See what a novated lease saves you: pre-tax and after-tax deductions, FBT, the electric car exemption and the 2027 changes, and a comparison with a car loan."),
     ("student-work-hours", "Student visa work hours and pay planner (48 hours a fortnight)", "Check your roster against the 48-hours-a-fortnight student visa limit and see what you earn and take home in a year, with unlimited hours in course breaks."),
@@ -236,7 +238,7 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <h2>GST on an ABN</h2>
 <ul><li>You must register for GST within {AB["gst_register_days"]} days once your GST turnover reaches ${AB["gst_threshold"]:,} a year (${150000:,} for non-profits). Then you add 10% to your prices and lodge activity statements.</li>
 <li><strong>Rideshare and taxi drivers</strong> must register for GST from the start, whatever their turnover.</li>
-<li>Type your income without GST above: GST you collect belongs to the ATO, not you.</li></ul>
+<li>Type your income without GST above: GST you collect belongs to the ATO, not you. Use the <a href="gst-calculator.html">GST calculator</a> to take GST out of a total and estimate your BAS.</li></ul>
 <h2>Super and leave on an ABN</h2>
 <ul><li><strong>No super is paid for you.</strong> Sole traders don't have to pay super guarantee for themselves, but can make personal super contributions and usually claim them as a tax deduction (see the <a href="super-calculator.html">super calculator</a>).</li>
 <li><strong>Contractors paid mainly for their labour may still get super.</strong> The ATO says a business generally must pay {RATES["super_rate"] * 100:.0f}% super to a contractor whose contract is mainly (more than half) for their personal labour and skills, not for a result, and who can't delegate the work. It doesn't matter if the contractor has an ABN.</li>
@@ -245,6 +247,38 @@ def tool_pages(page, ad_slot, cross_sell, calc_link_salary) -> dict[str, str]:
 <p>Compare with a normal job using the <a href="{up}index.html">take-home pay calculator</a>, or check your whole return with the <a href="tax-refund.html">tax refund estimator</a>.</p>
 <p class="small muted">General information, not tax advice. Not included: business losses and the non-commercial loss rules, personal services income rules, depreciation, other offsets, and the Medicare levy surcharge. Figures checked on the ATO pages below on {AB["checked"]}. For your situation, ask a registered tax agent or the ATO.</p>
 {sources(RATES["abn_sources"])}""",
+        "gst-calculator": f"""<h1>GST calculator: add or remove GST</h1>
+<p class="lead">GST in Australia is {GT["rate"] * 100:.0f}% on most goods and services. Type a price to add GST, or to find the GST already inside a total. Below it, estimate what you'd pay or get back on your next quarterly BAS.</p>
+{tool_box("gst", '<div class="row">' + field("amount", "Price ($)", 100) + '<label class="field"><span>This price is</span><select id="mode"><option value="add">Without GST (add it)</option><option value="inc">With GST included (take it out)</option></select></label></div>')}
+<p class="small"><strong>By hand:</strong> to add GST, multiply by 1.1. To find the GST in a total, divide by 11. The GST in $110 is $10, not $11, because 10% was added to $100. The ATO's rule for a single sale is to round the GST to the nearest cent, with half a cent rounded up.</p>
+<h2 id="bas">Quarterly BAS estimate</h2>
+<p>For sole traders and small businesses registered for GST. Use the totals from your records for one quarter.</p>
+{tool_box("bas", '<div class="row">' + field("sales", "Sales with GST, including the GST ($)", 22000, "The full amount customers paid") + field("free", "GST-free and input-taxed sales ($)", 0, "Sales with no GST in the price")
+  + field("purchases", "Business purchases with GST, including the GST ($)", 3300, "Only the business share. Leave out wages and anything with no GST")
+  + field("instalment", "PAYG instalment ($)", 0, "Your own income tax instalment, if the ATO has set one") + field("withheld", "Tax withheld from employees' pay ($)", 0, "Only if you have staff") + '</div>')}
+<h2>BAS due dates {RATES["year"]}</h2>
+<div class="tablewrap"><table class="result"><thead><tr><th>Quarter</th><th>Lodge and pay by</th></tr></thead><tbody>{"".join(f"<tr><th>{q}</th><td>{d}</td></tr>" for q, d in GT["bas_quarters"])}</tbody></table></div>
+<p>If the due date is on a weekend or public holiday, you have until the next business day. 28 February 2027 is a Sunday and Monday 1 March 2027 is a public holiday in Western Australia, so check the date on your own BAS. If you lodge online you may get 2 extra weeks. Businesses with GST turnover of ${GT["monthly_turnover"]:,} or more lodge monthly, by the 21st of the next month.</p>
+<h2>What goes on the BAS</h2>
+<ul><li><strong>G1, total sales:</strong> all sales, including GST-free and input-taxed ones. You choose whether to show it with or without GST, and say which.</li>
+<li><strong>1A, GST on sales:</strong> the GST you collected.</li>
+<li><strong>1B, GST on purchases:</strong> the GST credits you can claim. If this is more than 1A, the difference is a refund.</li>
+<li>These are the only GST labels under Simpler BAS, which is for businesses with GST turnover under ${GT["simpler_bas_turnover"]:,}.</li></ul>
+<h2>When you can claim GST back</h2>
+<ul><li>You must be registered for GST, the price must have included GST, and the purchase must be at least partly for your business. If it's partly private, claim only the business share.</li>
+<li>For purchases over ${GT["tax_invoice_over"]:.2f} (including GST) you need a tax invoice. A receipt is enough below that.</li>
+<li>There is a {GT["credit_years"]}-year time limit on claiming credits.</li>
+<li>You generally can't claim GST on costs of making input-taxed sales, such as renting out a home.</li></ul>
+<h2>Sales with no GST</h2>
+<ul><li><strong>GST-free:</strong> most basic food, some education, medical, health and care services, eligible childcare, and exports. You don't charge GST but can still claim credits on your costs.</li>
+<li><strong>Input-taxed:</strong> residential rent and financial supplies, such as lending money. No GST is charged and you generally can't claim credits.</li></ul>
+<h2>Do you need to charge GST?</h2>
+<ul><li>You must register within {AB["gst_register_days"]} days once your GST turnover reaches ${AB["gst_threshold"]:,} a year. Rideshare and taxi drivers must register whatever they earn.</li>
+<li>If you're registered and a customer asks for a tax invoice, give them one within {GT["invoice_days"]} days, unless the sale is ${GT["tax_invoice_over"]:.2f} or less.</li>
+<li>If you're not registered, don't put the words "tax invoice" on your invoices.</li></ul>
+<p>GST isn't your only bill on an ABN: see how much income tax to set aside with the <a href="abn-tax.html">ABN tax calculator</a>.</p>
+<p class="small muted">General information, not tax advice. The BAS estimate assumes GST is exactly 1/11 of the amounts you enter. It leaves out GST adjustments, imports, fuel tax credits, the margin scheme and other taxes on the form. Figures checked on the ATO pages below on {GT["checked"]}. For your situation, ask a registered tax or BAS agent.</p>
+{sources(RATES["gst_sources"])}""",
         "medicare-levy-surcharge": f"""<h1>Medicare levy surcharge calculator: should you get private hospital cover?</h1>
 <p class="lead">If you earn over ${MLS["years"][RATES["year"]]["single"][0]:,} (single) or ${MLS["years"][RATES["year"]]["family"][0]:,} (family) in {RATES["year"]} and don't hold private hospital cover, the ATO adds a Medicare levy surcharge (MLS) of 1% to 1.5% at tax time. Enter your figures to see your tier, the surcharge, your private health insurance rebate, and whether a basic hospital policy would cost you less.</p>
 {tool_box("mls", '<div class="row"><label class="field"><span>Income year</span><select id="year">' + "".join(f'<option value="{y}"{" selected" if y == RATES["year"] else ""}>{y}</option>' for y in MLS["years"]) + '</select></label>'

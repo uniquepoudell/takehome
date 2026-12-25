@@ -441,6 +441,27 @@
       }
       return out;
     },
+    gst: function (f) {
+      // Whole cents, so half-cent GST rounds up exactly (mirrors tax.gst)
+      var c = Math.round(Math.max(0, n(f, "amount")) * 100 + 1e-7), inc = $(f, "mode") === "inc";
+      var g = Math.round(inc ? c / 11 : c / 10), ex = inc ? c - g : c, d = function (v) { return fmt.format(v / 100); };
+      return big(inc ? d(g) : d(ex + g), inc ? "is the GST inside " + d(c) : "with GST added") +
+        table([["Price without GST", d(ex)], ["GST (10%)", d(g)], ["Price with GST", d(ex + g)]]);
+    },
+    bas: function (f) {
+      var v = function (id) { return Math.round(Math.max(0, n(f, id)) * 100 + 1e-7); }, d = function (x) { return fmt.format(x / 100); };
+      var sales = v("sales"), free = v("free"), buy = v("purchases"), inst = v("instalment"), wh = v("withheld");
+      var a = Math.round(sales / 11), b = Math.round(buy / 11), net = a - b, total = net + inst + wh;
+      var out = big(d(Math.abs(total)), total < 0 ? "estimated refund for the quarter" : "estimated to pay for the quarter");
+      var rows = [["G1 Total sales (including GST)", d(sales + free)], ["1A GST on sales", d(a)], ["1B GST on purchases (credits)", "\u2212" + d(b)],
+        [net < 0 ? "GST refund" : "GST to pay", d(Math.abs(net))]];
+      if (inst) rows.push(["PAYG instalment", d(inst)]);
+      if (wh) rows.push(["Tax withheld from employees", d(wh)]);
+      if (inst || wh) rows.push([total < 0 ? "Total refund" : "Total to pay", d(Math.abs(total))]);
+      out += table(rows, ["BAS label", ""]);
+      if (total > 0) out += '<p class="small">Putting aside about ' + d(Math.round(total / 13)) + " a week over the 13-week quarter would cover it.</p>";
+      return out;
+    },
     payrise: function (f) {
       var per = $(f, "per"), hrs = Math.max(0, n(f, "hours")), pay = Math.max(0, n(f, "pay")), rise = n(f, "rise");
       var mult = { year: 1, month: 12, fortnight: 26, week: 52, hour: 52 * hrs }[per] || 1;

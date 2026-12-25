@@ -1325,6 +1325,82 @@ def test_industry_allowance_awards():
     assert "industry allowance and tool allowance" in html and "$31.13" in html and "$46.70<" in html
 
 
+def test_fetch_backs_off():
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("fetch_awards", HERE / "scripts" / "fetch_awards.py")
+    fa = importlib.util.module_from_spec(spec); spec.loader.exec_module(fa)
+    codes = [f"MA{i}" for i in range(20)]
+
+    def run(answer):
+        asked, slept = [], []
+        def get(code, out):
+            asked.append(code)
+            return answer(code, asked.count(code))
+        return fa.fetch_all(codes, None, get, slept.append), asked, slept
+    left, asked, _ = run(lambda c, k: "refused")
+    assert left == codes and len(asked) == 3  # stops at once, no second round
+    left, asked, slept = run(lambda c, k: "failed" if c == "MA4" and k == 1 else "ok")
+    assert left == [] and len(asked) == 21 and 90 in slept  # one timeout is retried
+    left, asked, _ = run(lambda c, k: "refused" if c in ("MA1", "MA7") else "ok")
+    assert left == ["MA1", "MA7"] and len(asked) == 22  # refusals that aren't in a row don't stop the run
+
+
+def test_gst_py():
+    assert tax.gst(100) == {"ex": 100.0, "gst": 10.0, "inc": 110.0}
+    assert tax.gst(110, True) == {"ex": 100.0, "gst": 10.0, "inc": 110.0}
+    assert tax.gst(0.05)["gst"] == 0.01 and tax.gst(1.15)["gst"] == 0.12  # half a cent rounds up
+    assert tax.gst(82.50, True)["gst"] == 7.5 and tax.gst(99.95, True)["gst"] == 9.09 and tax.gst(-5)["inc"] == 0
+    b = tax.bas(22000, 1000, 3300, 500, 800)
+    assert b == {"g1": 23000, "1a": 2000, "1b": 300, "net_gst": 1700, "total": 3000}
+    assert tax.bas(1100, 0, 5500)["total"] == -400
+
+
+def test_gst_page_and_js():
+    from datetime import datetime
+    R = tax.RATES["gst"]
+    assert [datetime.strptime(d, "%d %B %Y").strftime("%a") for _, d in R["bas_quarters"]] == ["Wed", "Sun", "Wed", "Wed"]
+    hol = json.loads((HERE / "holidays.json").read_text())
+    assert "2027-03-01" in json.dumps(hol)  # WA Labour Day, named on the page
+    if not shutil.which("node"):
+        print("skip test_gst_page_and_js (no node)"); return
+    js = r"""
+global.window = global; global.location = {search: ""};
+window.RATES = {}; window.PayCalc = {};
+var cases = JSON.parse(process.argv[3]), forms = cases.map(function (c) {
+  var out = {};
+  return {out: out, getAttribute: function () { return c.tool; }, addEventListener: function () {},
+    querySelector: function (s) { return s === ".tool-out" ? out : {value: c[s.slice(1)] || ""}; }};
+});
+global.document = {querySelectorAll: function (s) { return s.indexOf("payslip") > -1 || s.indexOf("phpay") > -1 ? [] : forms; }, getElementById: function () { return null; }};
+require(process.argv[2]);
+console.log(JSON.stringify(forms.map(function (f) { return f.out.innerHTML || f.out.textContent; })));
+"""
+    prices = [100, 0.05, 1.15, 110, 82.5, 99.95, 1234.56, 8.35, 0.15, 19.95, 1000000]
+    cases = [dict(tool="gst", amount=str(p), mode=m) for p in prices for m in ("add", "inc")]
+    quarters = [(22000, 0, 3300, 0, 0), (22000, 1000, 3300, 500, 800), (1100, 0, 5500, 0, 0), (12345.67, 0, 890.12, 250, 0)]
+    cases += [dict(zip(("tool", "sales", "free", "purchases", "instalment", "withheld"), ["bas"] + [str(x) for x in q])) for q in quarters]
+    with tempfile.TemporaryDirectory() as d:
+        build.build(Path(d) / "pay")
+        html = (Path(d) / "pay" / "tools" / "gst-calculator.html").read_text()
+        assert 'data-tool="gst"' in html and 'data-tool="bas"' in html and "28 April 2027" in html and "$82.50" in html and "gst-free-sales" in html
+        assert "gst_sources" not in html
+        for p in ("index.html", "tools/index.html", "tools/abn-tax.html"):
+            assert "gst-calculator.html" in (Path(d) / "pay" / p).read_text(), p
+        f = Path(d) / "t.js"; f.write_text(js)
+        res = subprocess.run(["node", str(f), str(HERE / "static" / "tools.js"), json.dumps(cases)], capture_output=True, text=True)
+        assert res.returncode == 0, res.stderr
+    outs = json.loads(res.stdout)
+    for c, o in zip(cases, outs):
+        if c["tool"] == "gst":
+            r = tax.gst(float(c["amount"]), c["mode"] == "inc")
+            for k in ("ex", "gst", "inc"):
+                assert f"<td>${r[k]:,.2f}</td>" in o, (c, k, r, o)
+        else:
+            r = tax.bas(*(float(c[k]) for k in ("sales", "free", "purchases", "instalment", "withheld")))
+            assert f"<strong>${abs(r['total']):,.2f}</strong>" in o and f"${r['1a']:,.2f}" in o and f"${r['1b']:,.2f}" in o and f"${r['g1']:,.2f}" in o, (c, r, o)
+            assert ("refund for the quarter" in o) == (r["total"] < 0)
+
+
 if __name__ == "__main__":
     for name, fn in list(globals().items()):
         if name.startswith("test_"):

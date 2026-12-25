@@ -105,6 +105,20 @@
     ["ATO: resident tax rates", "https://www.ato.gov.au/tax-rates-and-codes/tax-rates-australian-residents"],
     ["Fair Work Ombudsman: National Employment Standards", "https://www.fairwork.gov.au/employment-conditions/national-employment-standards"]
   ],
+  "gst": {"_note": "GST and BAS facts from the ATO pages listed below. bas_quarters: original quarterly due dates for the income year (ATO BAS agent lodgment program 2026-27). Roll the quarters forward each July.",
+    "checked": "2026-12-25", "rate": 0.1, "tax_invoice_over": 82.5, "invoice_days": 28, "credit_years": 4, "simpler_bas_turnover": 10000000, "monthly_turnover": 20000000,
+    "bas_quarters": [["July to September 2026", "28 October 2026"], ["October to December 2026", "28 February 2027"], ["January to March 2027", "28 April 2027"], ["April to June 2027", "28 July 2027"]]},
+  "gst_sources": [
+    ["ATO: how GST works", "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/how-gst-works"],
+    ["ATO: when and how to issue tax invoices (1/11 of the price, rounding)", "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/tax-invoices/when-and-how-to-issue-tax-invoices"],
+    ["ATO: when you can claim a GST credit", "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/claiming-gst-credits/when-you-can-claim-a-gst-credit"],
+    ["ATO: GST-free sales", "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/when-to-charge-gst-and-when-not-to/gst-free-sales"],
+    ["ATO: Simpler BAS bookkeeping guide", "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/goods-and-services-tax-gst/simpler-bas-gst-bookkeeping-guide"],
+    ["ATO: BAS due dates", "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/business-activity-statements-bas/due-dates-for-lodging-and-paying-your-bas"],
+    ["ATO: 2026-27 lodgment program", "https://www.ato.gov.au/tax-and-super-professionals/for-tax-professionals/prepare-and-lodge/bas-agent-lodgment-program-2026-27"],
+    ["ATO: setting up your business invoices", "https://www.ato.gov.au/businesses-and-organisations/preparing-lodging-and-paying/record-keeping-for-business/setting-up-and-managing-records/setting-up-your-business-invoices"],
+    ["ATO: registering for GST", "https://www.ato.gov.au/businesses-and-organisations/gst-excise-and-indirect-taxes/gst/registering-for-gst"]
+  ],
   "final_pay": {"_note": "Termination payment tax for payments made 1 July 2026 to 30 June 2027 (ATO Schedule 11, updated 17 June 2026; key super rates ETP page, updated 17 April 2026). ETP cap and genuine redundancy amounts are indexed each July; whole-of-income cap is not indexed. Recheck each July.",
     "checked": "2026-12-15", "etp_cap": 270000, "woi_cap": 180000, "gr_base": 13598, "gr_per_year": 6801, "etp_rate_under": 0.32, "etp_rate_over": 0.17, "etp_rate_top": 0.47, "preservation_age": 60, "pension_age": 67, "leave_gr_rate": 0.32},
   "final_pay_sources": [
